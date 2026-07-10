@@ -15,7 +15,7 @@
 | Stack | Flutter Stable, Flame Engine, flutter_bloc, get_it, injectable, Isar, freezed, go_router, audioplayers, dartz |
 | Architecture | Clean Architecture + Feature-first |
 | Target | iOS, Android, Web, Desktop |
-| State | Early development — core word engine built, architecture skeleton in place |
+| State | Core word engine complete + battle grid UI on playable screen |
 
 ### Design Philosophy
 
@@ -143,6 +143,31 @@
 | Use Case | `generate_letters.dart` | Thin wrapper over WordEngine |
 | Use Case | `get_suggestions.dart` | Thin wrapper over WordEngine |
 
+### Feature: Battle Grid UI (v0.1.0 — ACTIVE)
+
+**Path:** `lib/features/battle/presentation/` + `lib/game/`
+
+**Files:**
+
+| Layer | File | Responsibility |
+|---|---|---|
+| Bloc | `board_bloc.dart` | BoardBloc + BoardState + BoardEvent + GridTransition gravity logic |
+| Page | `battle_page.dart` | Stack layout: GameWidget (bottom 40%) + HUD overlay (top 60%) |
+| Widget | `word_show.dart` | Selected letters display with tap-to-deselect |
+| Widget | `submit_button.dart` | ATTACK button, disabled when no selection |
+| Game | `wordbound_game.dart` | FlameGame: owns BoardComponent, syncs bloc state every frame |
+| Game | `board_component.dart` | 4×4 grid of TileComponents, rebuilds + animates on submit |
+| Game | `tile_component.dart` | TapCallback-enabled tile with rarity-colored rendering |
+| Core | `game_constants.dart` | GridConfig, AnimationDurations, RarityColors, GameTextStyle, DamageConfig |
+| Core | `app_theme.dart` | Dark theme, grid tile decoration, word show decoration, button style |
+
+**Key behaviors:**
+- Tap tile → disappears from grid, appears in WordShow
+- Tap WordShow letter → that letter + all after it return to grid
+- Submit → column gravity (survivors fall to bottom), new letters fill top, animated entrance
+- Bloc gates input during animation (isAnimating + isSubmitting)
+- Layout: `Stack` with `GameWidget` at bottom 40%, widget HUD overlay at top 60%
+
 ### Feature: Skills (v1.0.0 — COMPLETE)
 
 **Path:** `skills/`
@@ -172,6 +197,29 @@
 ---
 
 ## 4. File Manifest (Complete)
+
+```
+lib/
+├── main.dart                                   — App entry point
+├── core/
+│   ├── constants/game_constants.dart            — Grid, animation, rarity, style, damage constants
+│   └── theme/app_theme.dart                    — Dark theme, tile/word/button decorations
+├── features/
+│   ├── battle/presentation/
+│   │   ├── bloc/board_bloc.dart                — BoardBloc + state + events + GridTransition
+│   │   ├── pages/battle_page.dart              — Stack: GameWidget + HUD
+│   │   └── widgets/
+│   │       ├── word_show.dart                  — WordShow (selected letters tap-to-deselect)
+│   │       └── submit_button.dart             — ATTACK button
+│   └── word_engine/...                        — (28 source files, unchanged)
+└── game/
+    ├── wordbound_game.dart                     — FlameGame owning BoardComponent
+    └── components/
+        ├── board_component.dart                — 4×4 grid, syncWithState, _animateGridTransition
+        └── tile_component.dart                 — Rarity-colored tile with TapCallbacks
+```
+
+**Total:** 48 source files + 13 generated
 
 ```
 lib/
@@ -354,6 +402,9 @@ rolled: random.nextDouble() × 100 < chance
 | cupertino_icons | ^1.0.8 | iOS icons |
 | freezed_annotation | ^2.4.4 | Immutable model generation |
 | json_annotation | ^4.9.0 | JSON serialization |
+| flame | ^1.23.0 | Game engine (canvas rendering, input, effects) |
+| flutter_bloc | ^8.1.6 | State management |
+| equatable | ^2.0.7 | Value equality for Bloc state/events |
 
 ### Dev
 
@@ -365,8 +416,7 @@ rolled: random.nextDouble() × 100 < chance
 | freezed | ^2.5.7 | Model code gen |
 | json_serializable | ^6.8.0 | JSON code gen |
 
-**Not yet installed (tech stack but pending):**
-- flutter_bloc
+**Pending (tech stack but not installed):**
 - get_it + injectable
 - go_router
 - Isar
@@ -388,6 +438,29 @@ rolled: random.nextDouble() × 100 < chance
 ---
 
 ## 9. Changelog
+
+### 2026-07-09 — Session 2: Battle Grid UI + Game Canvas
+
+**Accomplished:**
+- Added flame ^1.23.0, flutter_bloc ^8.1.6, equatable ^2.0.7 to pubspec
+- Created `lib/game/wordbound_game.dart` — FlameGame with BoardComponent + bloc sync per frame
+- Created `lib/game/components/tile_component.dart` — TileComponent with TapCallbacks, rarity-colored rendering
+- Created `lib/game/components/board_component.dart` — 4×4 grid, syncWithState, _animateGridTransition
+- Created `lib/features/battle/presentation/bloc/board_bloc.dart` — BoardBloc + BoardState + BoardEvent + GridTransition (column gravity with survivors)
+- Created `lib/features/battle/presentation/widgets/word_show.dart` — selected letters display, tap-to-deselect
+- Created `lib/features/battle/presentation/widgets/submit_button.dart` — ATTACK button
+- Created `lib/features/battle/presentation/pages/battle_page.dart` — Stack layout with GameWidget (bottom 40%) + widget HUD (top 60%)
+- Created `lib/core/constants/game_constants.dart` — GridConfig, RarityColors, AnimationDurations, GameTextStyle, DamageConfig
+- Created `lib/core/theme/app_theme.dart` — dark theme, tile/word/button decorations
+- Updated `lib/main.dart` — engine init → generate initial letters → WordboundApp
+- `flutter pub get` succeeded, `flutter analyze` 0 issues, `flutter test` passing
+
+**Key architecture decisions:**
+- Stack layout: Flame GameWidget in Positioned (bottom 40%) + Flutter widget HUD (top 60%) — follows ADR-006
+- Bloc gates all input during animation (isAnimating + isSubmitting check in event handlers)
+- No word validation on submit yet (V1 logs word to console — not yet implemented)
+- No DI container yet — BoardBloc created manually in main.dart
+- GridTransition.compute handles column gravity: survivors bottom-aligned per column, new letters fill empty top slots
 
 ### 2026-07-09 — Session 1: Project Setup + Word Engine
 
@@ -416,10 +489,9 @@ rolled: random.nextDouble() × 100 < chance
 - Feature-first with Clean Architecture layers
 - Isar chosen for persistence (not yet configured)
 
-**Next planned:**
-- Install remaining dependencies (bloc, get_it, go_router, Isar, etc.)
-- Set up DI container
-- Set up routing with go_router
-- Create app theme
-- Battle feature (presentation layer)
-- Board component (Flame game component)
+**Next planned (before session 3):**
+- Word validation engine call on submit (replace console log with validate + resolveTurn)
+- Display validation outcome (Valid / NotInDictionary / Duplicate / TooShort) on HUD
+- Basic enemy display (HP bar widget)
+- DI container (get_it + injectable) setup
+- GoRouter integration for page navigation
