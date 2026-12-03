@@ -1,7 +1,0 @@
-targets:
-  $default:
-    builders:
-      freezed:
-        options:
-          maybe_when: false
-          maybe_map: false
