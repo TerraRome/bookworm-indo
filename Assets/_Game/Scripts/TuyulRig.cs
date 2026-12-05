@@ -5,6 +5,7 @@ using UnityEngine;
 public class TuyulRig : MonoBehaviour
 {
     public float speed = 1f;
+    public Color baseTint = Color.white;
     Transform body, head, earL, earR, armL, armR, eyeL, eyeR;
     SpriteRenderer[] renderers;
     Vector3 basePos;
@@ -17,6 +18,26 @@ public class TuyulRig : MonoBehaviour
         renderers = GetComponentsInChildren<SpriteRenderer>();
         basePos = transform.localPosition;
         nextBlink = Time.time + Random.Range(1.5f, 4f);
+    }
+
+    public void SetBaseTint(Color tint)
+    {
+        baseTint = tint;
+        if (renderers != null) foreach (var r in renderers) r.color = baseTint;
+    }
+
+    public void SetBasePosition(Vector3 pos)
+    {
+        basePos = pos;
+        transform.localPosition = pos;
+    }
+
+    public void ResetPose()
+    {
+        hitT = -1f;
+        attackT = -1f;
+        transform.localPosition = basePos;
+        if (renderers != null) foreach (var r in renderers) r.color = baseTint;
     }
 
     Transform Find(string n)
@@ -53,16 +74,17 @@ public class TuyulRig : MonoBehaviour
         eyeL.localScale = eyeR.localScale = new Vector3(1f, Mathf.Max(0.1f, eyeY), 1f);
 
         Vector3 offset = Vector3.zero;
-        Color tint = Color.white;
+        Color tint = baseTint;
 
-        // hit: shake, squash, white-ish flash (0.35 s)
+        // hit: shake, squash, flash (0.35 s)
         if (hitT >= 0f)
         {
             hitT += Time.deltaTime;
-            float k = 1f - hitT / 0.35f;
+            float k = Mathf.Clamp01(1f - hitT / 0.35f);
             offset.x = Mathf.Sin(hitT * 70f) * 0.15f * k;
             body.localScale = new Vector3(1f + 0.15f * k, 1f - 0.15f * k, 1f);
-            tint = Color.Lerp(Color.white, new Color(1f, 0.55f, 0.55f), k);
+            Color flashTarget = baseTint == Color.white ? new Color(1f, 0.7f, 0.7f) : Color.white;
+            tint = Color.Lerp(baseTint, flashTarget, k);
             if (hitT > 0.35f) hitT = -1f;
         }
 

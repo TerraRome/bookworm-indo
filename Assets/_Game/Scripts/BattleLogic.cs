@@ -36,12 +36,27 @@ public class Battle
     public const int Size = 16;
     public const int PlayerMaxHp = 100;
     public const int MinWordLength = 3;
+    public const int IntermissionHeal = 20;
 
     public readonly Tile[] Board = new Tile[Size];
     public readonly List<Enemy> Enemies;
     public int EnemyIndex;
     public int PlayerHp = PlayerMaxHp;
     public string Log = "";
+
+    public int WordsPlayed;
+    public string LongestWord = "";
+    public int BestHit;
+    public int TotalDamage;
+    public int Turns;
+
+    public int LastPlayerDamage;
+    public int LastPlayerHeal;
+    public int LastIntermissionHeal;
+    public int LastEnemyDamage;
+    public EnemyAction LastEnemyAction;
+    public bool LastEnemyActed;
+    public string LastDefeatedEnemyName;
 
     readonly HashSet<string> dictionary;
     readonly Random rng;
@@ -83,14 +98,41 @@ public class Battle
 
     public bool CanPick(int i) => !Board[i].Locked && !Board[i].Empty;
 
+    public int BaseLetterSum(IList<int> picks)
+    {
+        int sum = 0;
+        foreach (var i in picks) sum += LetterValue(Board[i].Letter);
+        return sum;
+    }
+
+    public bool HasFireTile(IList<int> picks)
+    {
+        foreach (var i in picks) if (Board[i].Kind == TileKind.Fire) return true;
+        return false;
+    }
+
+    public static int TurnsUntilAbility(Enemy e)
+    {
+        if (e == null || e.Next != EnemyAction.Attack) return 0;
+        int rem = e.AbilityEvery - (e.Turn % e.AbilityEvery);
+        return rem == 0 ? e.AbilityEvery : rem;
+    }
+
     public int Damage(IList<int> picks)
     {
-        float sum = 0;
-        bool fire = false;
-        foreach (var i in picks) { sum += LetterValue(Board[i].Letter); fire |= Board[i].Kind == TileKind.Fire; }
-        float dmg = sum * LengthBonus(picks.Count);
-        if (fire) dmg *= 1.5f;
+        float dmg = BaseLetterSum(picks) * LengthBonus(picks.Count);
+        if (HasFireTile(picks)) dmg *= 1.5f;
         return (int)Math.Round(dmg);
+    }
+
+    void ClearLastTurn()
+    {
+        LastPlayerDamage = 0;
+        LastPlayerHeal = 0;
+        LastIntermissionHeal = 0;
+        LastEnemyDamage = 0;
+        LastEnemyActed = false;
+        LastDefeatedEnemyName = null;
     }
 
     // Returns false (and sets Log) if the word is rejected; the turn is not spent.
@@ -102,13 +144,24 @@ public class Battle
         string word = WordOf(picks);
         if (!dictionary.Contains(word)) { Log = $"\"{word.ToUpper()}\" tidak ada di kamus."; return false; }
 
+        ClearLastTurn();
         var enemy = Current;
         int dmg = Damage(picks);
         int heal = 0;
         foreach (var i in picks) if (Board[i].Kind == TileKind.Heal) heal += 10;
+        int hpBefore = PlayerHp;
         PlayerHp = Math.Min(PlayerMaxHp, PlayerHp + heal);
+        LastPlayerHeal = PlayerHp - hpBefore;
+        LastPlayerDamage = dmg;
         enemy.Hp -= dmg;
-        Log = $"{word.ToUpper()}: {dmg} damage" + (heal > 0 ? $", sembuh {heal}" : "") + ".";
+
+        Turns++;
+        WordsPlayed++;
+        TotalDamage += dmg;
+        if (dmg > BestHit) BestHit = dmg;
+        if (word.Length > LongestWord.Length) LongestWord = word.ToUpper();
+
+        Log = $"{word.ToUpper()}: {dmg} damage" + (LastPlayerHeal > 0 ? $", sembuh {LastPlayerHeal}" : "") + ".";
 
         if (picks.Count >= 5) foreach (var t in Board) t.Locked = false; // a long word breaks Genderuwo's lock
 
@@ -119,10 +172,18 @@ public class Battle
 
         if (enemy.Hp <= 0)
         {
+            LastDefeatedEnemyName = enemy.Name;
             Log += $" {enemy.Name} kalah!";
             EnemyIndex++;
             foreach (var t in Board) t.Locked = false;
-            if (Current != null) PlanNext(Current);
+            if (Current != null)
+            {
+                int preHeal = PlayerHp;
+                PlayerHp = Math.Min(PlayerMaxHp, PlayerHp + IntermissionHeal);
+                LastIntermissionHeal = PlayerHp - preHeal;
+                if (LastIntermissionHeal > 0) Log += $" (+{LastIntermissionHeal} HP)";
+                PlanNext(Current);
+            }
             return true;
         }
         EnemyTurn();
@@ -133,6 +194,8 @@ public class Battle
     public void Shuffle()
     {
         if (Won || Lost) return;
+        ClearLastTurn();
+        Turns++;
         RefillEmpty();
         for (int i = 0; i < Size; i++) if (!Board[i].Locked) Refill(i);
         EnsureVowels();
@@ -143,6 +206,8 @@ public class Battle
     void EnemyTurn()
     {
         var e = Current;
+        LastEnemyActed = true;
+        LastEnemyAction = e.Next;
         switch (e.Next)
         {
             case EnemyAction.Attack: Hit(e.Attack, $"{e.Name} menyerang"); break;
@@ -168,7 +233,9 @@ public class Battle
 
     void Hit(int dmg, string text)
     {
+        int before = PlayerHp;
         PlayerHp = Math.Max(0, PlayerHp - dmg);
+        LastEnemyDamage = before - PlayerHp;
         Log += $" {text}: -{dmg} HP.";
     }
 
