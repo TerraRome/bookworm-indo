@@ -8,25 +8,32 @@ using UnityEngine.UI;
 // shortcut: placeholder shapes and the built-in font; swap in real art/TextMeshPro for Chapter 1.
 public class BattleGame : MonoBehaviour
 {
-    static readonly Color Bg = new Color(0.07f, 0.16f, 0.18f);
-    static readonly Color TileColor = new Color(0.96f, 0.88f, 0.70f);
-    static readonly Color PickedColor = new Color(0.62f, 0.55f, 0.42f);
+    // Warm "sogan" batik palette: dark browns, cream tiles, gold trim.
+    static readonly Color Bg = new Color(0.12f, 0.06f, 0.05f);
+    static readonly Color TileColor = new Color(0.98f, 0.91f, 0.76f);
+    static readonly Color PickedColor = new Color(1f, 0.80f, 0.30f);
+    static readonly Color BgTop = new Color(0.32f, 0.16f, 0.11f);
+    static readonly Color Panel1 = new Color(0.20f, 0.10f, 0.07f);
+    static readonly Color Maroon = new Color(0.45f, 0.14f, 0.11f);
+    static readonly Color DarkGold = new Color(0.55f, 0.33f, 0.12f);
     static readonly Color FireColor = new Color(1f, 0.55f, 0.25f);
     static readonly Color HealColor = new Color(0.55f, 0.90f, 0.55f);
     static readonly Color LockedColor = new Color(0.35f, 0.35f, 0.38f);
     static readonly Color Ink = new Color(0.18f, 0.12f, 0.08f);
-    static readonly Color Gold = new Color(1f, 0.84f, 0.35f);
-    static readonly Color[] EnemyColors = { new Color(0.55f, 0.75f, 0.95f), new Color(0.45f, 0.35f, 0.30f), new Color(0.85f, 0.30f, 0.25f) };
+    static readonly Color Gold = new Color(0.96f, 0.76f, 0.32f);
+    static readonly Color[] EnemyColors = { new Color(0.80f, 0.87f, 0.72f), new Color(0.50f, 0.38f, 0.32f), new Color(0.85f, 0.32f, 0.25f) };
 
     HashSet<string> dictionary;
     Battle battle;
     readonly List<int> picks = new List<int>();
 
     Font font;
-    Sprite circle, square;
+    Sprite circle, square, rounded;
     RectTransform root, enemyBody;
-    Image enemyImage, enemyBar, playerBar, flash;
-    Text enemyName, enemyHpText, intentText, playerHpText, wordText, logText, endText;
+    Image enemyImage, enemyAura, enemyBar, playerBar, flash, intentPill;
+    Text enemyName, enemyHpText, enemyCountText, intentText, playerHpText, wordText, logText, endText;
+    CanvasGroup attackGroup;
+    readonly Shadow[] tileShadows = new Shadow[Battle.Size];
     readonly Button[] tiles = new Button[Battle.Size];
     readonly Text[] tileLetters = new Text[Battle.Size], tileValues = new Text[Battle.Size];
     GameObject actions, endPanel;
@@ -136,15 +143,20 @@ public class BattleGame : MonoBehaviour
     {
         var e = battle.Current;
         enemyBody.gameObject.SetActive(e != null);
+        enemyAura.gameObject.SetActive(e != null);
         if (e != null)
         {
             enemyImage.color = EnemyColors[battle.EnemyIndex % EnemyColors.Length];
+            enemyAura.color = new Color(enemyImage.color.r, enemyImage.color.g, enemyImage.color.b, 0.12f);
             enemyName.text = e.Name;
-            enemyHpText.text = $"{Mathf.Max(0, e.Hp)}/{e.MaxHp}   ·   musuh {battle.EnemyIndex + 1}/{battle.Enemies.Count}";
-            intentText.text = "Giliran depan: " + Intent(e);
-            intentText.color = e.Next == EnemyAction.Attack ? Color.white : Gold;
+            enemyHpText.text = $"{Mathf.Max(0, e.Hp)} / {e.MaxHp}";
+            enemyCountText.text = $"MUSUH {battle.EnemyIndex + 1} / {battle.Enemies.Count}";
+            bool special = e.Next != EnemyAction.Attack;
+            intentText.text = "Berikutnya: " + Intent(e);
+            intentText.color = special ? Ink : Color.white;
+            intentPill.color = special ? Gold : Maroon;
         }
-        playerHpText.text = $"Kamu  {battle.PlayerHp}/{Battle.PlayerMaxHp}";
+        playerHpText.text = $"KAMU   {battle.PlayerHp} / {Battle.PlayerMaxHp}";
 
         for (int i = 0; i < Battle.Size; i++)
         {
@@ -155,13 +167,15 @@ public class BattleGame : MonoBehaviour
             tileLetters[i].text = t.Empty ? "" : t.Locked ? "×" : char.ToUpper(t.Letter).ToString();
             tileValues[i].text = t.Empty || t.Locked ? "" : Battle.LetterValue(t.Letter).ToString();
             tiles[i].GetComponent<CanvasGroup>().alpha = t.Empty ? 0.25f : 1f;
+            tileShadows[i].enabled = !picked && !t.Empty; // picked tiles look pressed in
         }
 
         string word = battle.WordOf(picks).ToUpper();
         bool valid = picks.Count >= Battle.MinWordLength && dictionary.Contains(battle.WordOf(picks));
         wordText.text = word.Length == 0 ? "Ketuk huruf untuk menyusun kata" : valid ? $"{word}  <color=#FFD659>{battle.Damage(picks)}</color>" : word;
-        wordText.fontSize = word.Length == 0 ? 40 : 64;
-        wordText.color = word.Length == 0 ? new Color(1, 1, 1, 0.5f) : valid ? Color.white : new Color(1, 1, 1, 0.75f);
+        wordText.fontSize = word.Length == 0 ? 36 : 64;
+        wordText.color = word.Length == 0 ? new Color(1, 1, 1, 0.45f) : valid ? Color.white : new Color(1, 1, 1, 0.7f);
+        attackGroup.alpha = valid ? 1f : 0.45f; // still clickable so a wrong word gets its message
         logText.text = battle.Log;
 
         bool over = battle.Won || battle.Lost;
@@ -245,6 +259,7 @@ public class BattleGame : MonoBehaviour
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         circle = MakeCircle(128);
         square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+        rounded = MakeRounded(96, 32);
 
         if (FindAnyObjectByType<EventSystem>() == null)
         {
@@ -263,64 +278,84 @@ public class BattleGame : MonoBehaviour
         scaler.referenceResolution = new Vector2(1080, 1920);
         scaler.matchWidthOrHeight = 0.5f;
 
-        var bg = MakeImage(canvas.transform, square, Bg);
+        var bg = MakeImage(canvas.transform, Gradient(BgTop, Bg), Color.white);
         Stretch(bg.rectTransform);
+        var batik = MakeImage(canvas.transform, Kawung(64), new Color(Gold.r, Gold.g, Gold.b, 0.07f));
+        batik.type = Image.Type.Tiled;
+        batik.pixelsPerUnitMultiplier = 0.6f; // ~107px per motif at 1080 wide
+        batik.raycastTarget = false;
+        Stretch(batik.rectTransform);
         root = new GameObject("Root", typeof(RectTransform)).GetComponent<RectTransform>();
         root.SetParent(canvas.transform, false);
         root.sizeDelta = new Vector2(1080, 1920);
 
-        // Enemy
+        // Layout: one content width (board width) shared by bars, board and buttons.
+        const float size = 200, gap = 16, width = 4 * size + 3 * gap;
+
+        // Enemy arena
+        Framed(root, Panel1, Gold, 40, 0, 648, width + 40, 620);
+        enemyCountText = MakeText(root, "", 30, Gold, FontStyle.Bold);
+        Place(enemyCountText.rectTransform, 0, 905, 600, 44);
+        foreach (var x in new[] { -150f, 150f }) Diamond(root, x, 905, 18);
+        enemyAura = MakeImage(root, circle, Color.clear);
+        Place(enemyAura.rectTransform, 0, 700, 360, 360);
+        Place(MakeImage(root, circle, new Color(0, 0, 0, 0.35f)).rectTransform, 0, 562, 240, 46); // ground shadow
         enemyBody = MakeImage(root, circle, Color.white).rectTransform;
         enemyImage = enemyBody.GetComponent<Image>();
-        Place(enemyBody, 0, 720, 300, 300);
-        enemyName = MakeText(enemyBody, "", 52, Ink, FontStyle.Bold);
+        Place(enemyBody, 0, 700, 280, 280);
+        BuildFace(enemyBody);
+        var banner = Framed(root, Maroon, Gold, 30, 0, 512, 380, 62, 4);
+        enemyName = MakeText(banner.transform, "", 40, Color.white, FontStyle.Bold);
         Stretch(enemyName.rectTransform);
-        enemyHpText = MakeText(root, "", 34, Color.white, FontStyle.Normal);
-        Place(enemyHpText.rectTransform, 0, 520, 900, 50);
-        enemyBar = MakeBar(new Vector2(0, 475), new Color(0.85f, 0.25f, 0.25f));
-        intentText = MakeText(root, "", 38, Color.white, FontStyle.Bold);
-        Place(intentText.rectTransform, 0, 420, 1000, 60);
+        foreach (var x in new[] { -215f, 215f }) Diamond(root, x, 512, 22);
+        enemyBar = MakeBar(448, 640, new Color(0.90f, 0.30f, 0.30f), out enemyHpText);
+        intentPill = Framed(root, Maroon, Gold, 32, 0, 386, 640, 64, 4);
+        intentText = MakeText(intentPill.transform, "", 32, Color.white, FontStyle.Bold);
+        Stretch(intentText.rectTransform);
 
-        // Player
-        playerHpText = MakeText(root, "", 34, Color.white, FontStyle.Normal);
-        Place(playerHpText.rectTransform, 0, 350, 900, 50);
-        playerBar = MakeBar(new Vector2(0, 305), new Color(0.30f, 0.80f, 0.40f));
-
-        // Word
+        // Word being built + feedback
         wordText = MakeText(root, "", 64, Color.white, FontStyle.Bold);
         wordText.supportRichText = true;
-        Place(wordText.rectTransform, 0, 205, 1040, 110);
+        Place(wordText.rectTransform, 0, 275, 1040, 90);
+        logText = MakeText(root, "", 30, new Color(1, 1, 1, 0.8f), FontStyle.Normal);
+        Place(logText.rectTransform, 0, 210, 1000, 50);
 
-        // Board
-        const float size = 210, gap = 18;
+        // Board tray + tiles
+        const float top = 60;
+        Framed(root, Panel1, Gold, 32, 0, top - 1.5f * (size + gap), width + 40, width + 40);
         for (int i = 0; i < Battle.Size; i++)
         {
             int idx = i;
-            var img = MakeImage(root, square, TileColor);
+            var img = Panel(root, TileColor, 22);
             img.gameObject.AddComponent<CanvasGroup>();
-            float x = (i % 4 - 1.5f) * (size + gap), y = 60 - (i / 4) * (size + gap);
+            var edge = img.gameObject.AddComponent<Outline>();
+            edge.effectColor = DarkGold;
+            edge.effectDistance = new Vector2(3, 3);
+            tileShadows[i] = AddShadow(img, 9);
+            float x = (i % 4 - 1.5f) * (size + gap), y = top - (i / 4) * (size + gap);
             Place(img.rectTransform, x, y, size, size);
             var b = img.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
             b.targetGraphic = img;
             b.onClick.AddListener(() => OnTile(idx));
             tiles[i] = b;
-            tileLetters[i] = MakeText(img.rectTransform, "", 110, Ink, FontStyle.Bold);
+            tileLetters[i] = MakeText(img.rectTransform, "", 104, Ink, FontStyle.Bold);
             Stretch(tileLetters[i].rectTransform);
-            tileValues[i] = MakeText(img.rectTransform, "", 34, Ink, FontStyle.Normal);
+            tileValues[i] = MakeText(img.rectTransform, "", 30, new Color(Ink.r, Ink.g, Ink.b, 0.6f), FontStyle.Bold);
             tileValues[i].alignment = TextAnchor.LowerRight;
-            Stretch(tileValues[i].rectTransform, 14);
+            Stretch(tileValues[i].rectTransform, 16);
         }
 
-        // Actions
+        // Player HP, right above the actions it pays for
+        playerBar = MakeBar(-745, width, new Color(0.35f, 0.82f, 0.45f), out playerHpText);
+
+        // Actions: primary is wide and gold, secondary ones are quiet
         actions = new GameObject("Actions", typeof(RectTransform));
         actions.transform.SetParent(root, false);
-        MakeButton(actions.transform, "SERANG", -232, -805, 430, Gold, OnAttack);
-        MakeButton(actions.transform, "Hapus", 116, -805, 230, TileColor, OnUndo);
-        MakeButton(actions.transform, "Acak", 348, -805, 198, TileColor, OnShuffle);
-
-        logText = MakeText(root, "", 32, new Color(1, 1, 1, 0.85f), FontStyle.Normal);
-        Place(logText.rectTransform, 0, -910, 1000, 90);
+        float left = -width / 2, side = 200, main = width - 2 * (side + gap);
+        attackGroup = MakeButton(actions.transform, "SERANG", left + main / 2, -855, main, Gold, OnAttack).gameObject.AddComponent<CanvasGroup>();
+        MakeButton(actions.transform, "Hapus", left + main + gap + side / 2, -855, side, Maroon, OnUndo);
+        MakeButton(actions.transform, "Acak", width / 2 - side / 2, -855, side, Maroon, OnShuffle);
 
         // End overlay
         endPanel = MakeImage(root, square, new Color(0, 0, 0, 0.7f)).gameObject;
@@ -334,24 +369,76 @@ public class BattleGame : MonoBehaviour
         Stretch(flash.rectTransform);
     }
 
-    Image MakeBar(Vector2 pos, Color c)
+    Image MakeBar(float y, float w, Color c, out Text label)
     {
-        var back = MakeImage(root, square, new Color(0, 0, 0, 0.4f));
-        Place(back.rectTransform, pos.x, pos.y, 800, 34);
-        var fill = MakeImage(back.rectTransform, square, c);
+        var back = Framed(root, new Color(0.08f, 0.04f, 0.03f), Gold, 22, 0, y, w, 44, 4);
+        var fill = Panel(back.rectTransform, c, 22);
         Stretch(fill.rectTransform);
+        label = MakeText(back.rectTransform, "", 28, Color.white, FontStyle.Bold);
+        Stretch(label.rectTransform);
+        label.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.5f);
         return fill;
     }
 
-    void MakeButton(Transform parent, string label, float x, float y, float w, Color c, UnityEngine.Events.UnityAction onClick)
+    Button MakeButton(Transform parent, string label, float x, float y, float w, Color c, UnityEngine.Events.UnityAction onClick)
     {
-        var img = MakeImage(parent, square, c);
-        Place(img.rectTransform, x, y, w, 120);
-        var b = img.gameObject.AddComponent<Button>();
+        bool primary = c == Gold;
+        var img = Framed(parent, c, primary ? DarkGold : Gold, 26, x, y, w, 120);
+        var frame = img.transform.parent.GetComponent<Image>();
+        AddShadow(frame, 8);
+        var b = frame.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
-        b.onClick.AddListener(() => { StartCoroutine(Pop(img.transform)); onClick(); });
-        var t = MakeText(img.rectTransform, label, 52, Ink, FontStyle.Bold);
+        b.onClick.AddListener(() => { StartCoroutine(Pop(frame.transform)); onClick(); });
+        var t = MakeText(img.rectTransform, label, 44, primary ? Ink : Color.white, FontStyle.Bold);
         Stretch(t.rectTransform);
+        return b;
+    }
+
+    // Rounded box: the corner radius stays the same whatever the box size (9-sliced sprite).
+    Image Panel(Transform parent, Color c, float radius)
+    {
+        var img = MakeImage(parent, rounded, c);
+        img.type = Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = 32f / radius;
+        return img;
+    }
+
+    // Gold-edged box; returns the inner fill (its parent is the frame).
+    Image Framed(Transform parent, Color fill, Color edge, float radius, float x, float y, float w, float h, float thick = 6)
+    {
+        var frame = Panel(parent, edge, radius);
+        Place(frame.rectTransform, x, y, w, h);
+        var inner = Panel(frame.rectTransform, fill, radius - thick);
+        Stretch(inner.rectTransform, thick);
+        return inner;
+    }
+
+    void Diamond(Transform parent, float x, float y, float s)
+    {
+        var d = MakeImage(parent, square, Gold).rectTransform;
+        Place(d, x, y, s, s);
+        d.localRotation = Quaternion.Euler(0, 0, 45);
+    }
+
+    // shortcut: placeholder face made of circles until the real enemy art exists.
+    void BuildFace(RectTransform body)
+    {
+        foreach (var x in new[] { -55f, 55f })
+        {
+            Place(MakeImage(body, circle, Color.white).rectTransform, x, 28, 70, 80);
+            Place(MakeImage(body, circle, Ink).rectTransform, x + 6, 20, 38, 46);
+            Place(MakeImage(body, circle, Color.white).rectTransform, x + 14, 32, 12, 12); // eye shine
+            Place(MakeImage(body, circle, new Color(1f, 0.45f, 0.45f, 0.45f)).rectTransform, x * 1.55f, -30, 56, 30); // cheek
+        }
+        Place(MakeImage(body, circle, Ink).rectTransform, 0, -55, 44, 20); // mouth
+    }
+
+    static Shadow AddShadow(Graphic g, float depth)
+    {
+        var s = g.gameObject.AddComponent<Shadow>();
+        s.effectColor = new Color(0, 0, 0, 0.35f);
+        s.effectDistance = new Vector2(0, -depth);
+        return s;
     }
 
     Image MakeImage(Transform parent, Sprite sprite, Color c)
@@ -388,6 +475,55 @@ public class BattleGame : MonoBehaviour
     {
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.one * pad; rt.offsetMax = -Vector2.one * pad;
+    }
+
+    // n x n white square with anti-aliased corners of radius r, 9-sliced at r.
+    static Sprite MakeRounded(int n, int r)
+    {
+        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                var p = new Vector2(Mathf.Clamp(x + 0.5f, r, n - r), Mathf.Clamp(y + 0.5f, r, n - r));
+                tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), p) + 0.5f)));
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+    }
+
+    // Kawung batik motif: four ovals around a point, line-art, tileable.
+    static Sprite Kawung(int n)
+    {
+        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Repeat };
+        float c = n / 2f, off = n * 0.2f, a = n * 0.24f, b = n * 0.13f, k = 0.70710678f;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float px = x + 0.5f, py = y + 0.5f, alpha = 0;
+                foreach (var sx in new[] { -1, 1 })
+                    foreach (var sy in new[] { -1, 1 })
+                    {
+                        // oval centred on a diagonal, long axis pointing at the middle
+                        float dx = px - (c + sx * off), dy = py - (c + sy * off);
+                        float u = (dx * sx + dy * sy) * k, v = (dx * sy - dy * sx) * k;
+                        float e = Mathf.Sqrt(u * u / (a * a) + v * v / (b * b));
+                        alpha = Mathf.Max(alpha, Mathf.Clamp01(1 - Mathf.Abs(e - 1) * 8));
+                    }
+                float dc = Vector2.Distance(new Vector2(px, py), new Vector2(c, c));
+                float corner = Vector2.Distance(new Vector2(Mathf.Min(px, n - px), Mathf.Min(py, n - py)), Vector2.zero);
+                alpha = Mathf.Max(alpha, Mathf.Clamp01(n * 0.06f - dc), Mathf.Clamp01(n * 0.06f - corner));
+                tex.SetPixel(x, y, new Color(1, 1, 1, alpha));
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
+    }
+
+    static Sprite Gradient(Color top, Color bottom)
+    {
+        var tex = new Texture2D(1, 2) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        tex.SetPixel(0, 0, bottom); tex.SetPixel(0, 1, top);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, 1, 2), Vector2.one * 0.5f);
     }
 
     static Sprite MakeCircle(int n)
