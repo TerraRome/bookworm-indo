@@ -65,17 +65,21 @@ public class BattleGame : MonoBehaviour
     [Header("Battle Arena 5 Paper Layers (bg_1_langit .. bg_5_depan)")]
     [SerializeField] Sprite[] arenaLayerSprites = new Sprite[5];
 
+    [Header("Java Map 3 Paper Tiles (peta_jawa_dasar_1..3)")]
+    [SerializeField] Sprite[] mapTileSprites = new Sprite[3];
+
     HashSet<string> dictionary;
     Battle battle;
     readonly List<int> picks = new List<int>();
     bool busy;
-    int screenState; // 0 = Title, 1 = Battle, 2 = Result
+    int screenState; // 0 = Title, 1 = Battle, 2 = Result, 3 = Map
+    MapScreen mapScreen;
 
     Font fontBold, fontRegular;
     Texture2D paperTileTex;
     Sprite square, circle, paperCardSprite, paperCardFlatSprite, paperBarSprite;
     Sprite ribbonTailLeftSprite, ribbonTailRightSprite;
-    Sprite fireFlameSprite, healLeafSprite, padlockIconSprite, kerisIconSprite, gongIconSprite, dashedSlotSprite;
+    Sprite fireFlameSprite, healLeafSprite, padlockIconSprite, kerisIconSprite, lontarIconSprite, gasingIconSprite, dashedSlotSprite;
     Sprite starPaperSprite, moonPaperSprite;
 
     RectTransform safeRoot, arenaRect, arenaCharsLayer, arenaFxLayer;
@@ -85,16 +89,40 @@ public class BattleGame : MonoBehaviour
     readonly Image[] resultBgLayers = new Image[5];
     readonly RectTransform[] resultBgLayerRts = new RectTransform[5];
 
-    GameObject titlePanel, battlePanel, resultPanel, pausePanel;
+    GameObject titlePanel, battlePanel, resultPanel, pausePanel, pusakaPickPanel;
     GameObject winVisuals, loseVisuals, loseTipsBox;
     RawImage fullPaperBg, resultPaperBg;
     Image playerBarFill, enemyBarFill, flashOverlay, intentPanelBg;
     Image resultRibbonBody, resultRibbonTailL, resultRibbonTailR;
     Text playerHpLabel, stageLabel, enemyHpLabel, intentNameText, intentAtkText, intentTelegraphText;
     Text wordDisplayText, formulaText, damagePreviewText, logText, reactionText, bannerText;
-    Text titleRecordText, resultTitleText, resultSubText, resultStatsLeft, resultStatsRight, resultRecordText, resultRetryLabel, loseTipText;
+    Text titleRecordText, resultTitleText, resultSubText, resultStatsLeft, resultStatsRight, resultRecordText, resultRetryLabel, resultSecondaryLabel, loseTipText;
+    Button resultSecondaryButton;
     Button undoButton, attackButton, shuffleButton;
+    Text shuffleLabel, shuffleSubLabel, shuffleFreeBadgeText;
+    GameObject shuffleFreeBadgeGo;
     CanvasGroup attackGroup;
+
+    // Live Pusaka Row (3 slots) & Paper Tooltip
+    readonly RectTransform[] pusakaSlotRects = new RectTransform[Battle.MaxPusaka];
+    readonly GameObject[] pusakaSlotFilledGo = new GameObject[Battle.MaxPusaka];
+    readonly GameObject[] pusakaSlotEmptyGo = new GameObject[Battle.MaxPusaka];
+    readonly Image[] pusakaSlotIcons = new Image[Battle.MaxPusaka];
+    readonly Text[] pusakaSlotNames = new Text[Battle.MaxPusaka];
+    GameObject pusakaTooltipGo;
+    RectTransform pusakaTooltipRect;
+    Text pusakaTooltipTitle, pusakaTooltipDesc;
+    int openPusakaTooltipSlot = -1;
+    float pusakaTooltipTimer;
+
+    // Pusaka Picker Overlay (reusable for Battle & TASK-006 Map)
+    Text pusakaPickSubtitle, pusakaPickFooter;
+    readonly GameObject[] pusakaCardRoots = new GameObject[Battle.MaxPusaka];
+    readonly Image[] pusakaCardIcons = new Image[Battle.MaxPusaka];
+    readonly Text[] pusakaCardTitles = new Text[Battle.MaxPusaka];
+    readonly Text[] pusakaCardDescs = new Text[Battle.MaxPusaka];
+    readonly PusakaId[] pusakaCardIds = new PusakaId[Battle.MaxPusaka];
+    System.Action<PusakaId> onPusakaPickedCallback;
 
     // Live PaperPuppets (Title, Battle, Result)
     PaperPuppet titleHeroPuppet, titleTuyulPuppet;
@@ -157,6 +185,14 @@ public class BattleGame : MonoBehaviour
             if (arenaLayerSprites[i] == null)
                 arenaLayerSprites[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Art/Paper/Arena/" + names[i]);
         }
+
+        if (mapTileSprites == null || mapTileSprites.Length < 3)
+            mapTileSprites = new Sprite[3];
+        for (int i = 0; i < 3; i++)
+        {
+            if (mapTileSprites[i] == null)
+                mapTileSprites[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/_Game/Art/Paper/Peta/peta_jawa_dasar_{i + 1}.png");
+        }
 #endif
     }
 
@@ -177,16 +213,29 @@ public class BattleGame : MonoBehaviour
     {
         Debug.Assert(dictionary.Contains("makan") && dictionary.Contains("dimakan") && !dictionary.Contains("xyz"), "Kamus tidak termuat dengan benar");
         Debug.Assert(!dictionary.Contains("bangsat"), "Kata kasar masih ada di kamus");
-        Debug.Assert(Battle.LengthBonus(3) == 1f && Battle.LengthBonus(5) == 2f && Battle.LengthBonus(7) == 3.5f, "Bonus panjang kata salah");
+        Debug.Assert(
+            Mathf.Approximately(Battle.LengthBonus(3), 1f) &&
+            Mathf.Approximately(Battle.LengthBonus(4), 1.25f) &&
+            Mathf.Approximately(Battle.LengthBonus(5), 2f) &&
+            Mathf.Approximately(Battle.LengthBonus(6), 2.5f) &&
+            Mathf.Approximately(Battle.LengthBonus(7), 3f) &&
+            Mathf.Approximately(Battle.LengthBonus(8), 3.5f),
+            "Bonus panjang kata salah");
         Debug.Assert(Battle.LetterValue('a') == 1 && Battle.LetterValue('q') == 5, "Nilai huruf salah");
+        Debug.Assert(Battle.IntermissionHeal == 25, "IntermissionHeal salah");
 
+        // Cek angka musuh baru & pola giliran Tuyul (45 HP, atk 4, Nyolong Dikit tiap 2 giliran)
         var b = new Battle(dictionary, 1);
+        Debug.Assert(b.Enemies[0].MaxHp == 45 && b.Enemies[0].Attack == 4 && b.Enemies[0].AbilityEvery == 2, "Angka Tuyul salah");
+        Debug.Assert(b.Enemies[1].MaxHp == 80 && b.Enemies[1].Attack == 6 && b.Enemies[1].AbilityEvery == 3, "Angka Genderuwo salah");
+        Debug.Assert(b.Enemies[2].MaxHp == 130 && b.Enemies[2].Attack == 7 && b.Enemies[2].AbilityEvery == 4, "Angka Buto salah");
         int hp = b.Enemies[0].Hp;
-        Debug.Assert(Battle.TurnsUntilAbility(b.Current) == 2, "Hitungan giliran jurus awal salah");
+        Debug.Assert(Battle.TurnsUntilAbility(b.Current) == 1, "Hitungan giliran jurus awal Tuyul salah");
         for (int i = 0; i < 4; i++) b.Shuffle();
-        Debug.Assert(b.PlayerHp == Battle.PlayerMaxHp - 3 * b.Enemies[0].Attack && b.Enemies[0].Hp == hp, "Giliran musuh salah: HP " + b.PlayerHp);
+        Debug.Assert(b.PlayerHp == b.PlayerMaxHp - 2 * b.Enemies[0].Attack && b.Enemies[0].Hp == hp, "Giliran musuh salah: HP " + b.PlayerHp);
         Debug.Assert(b.Turns == 4 && b.WordsPlayed == 0, "Statistik giliran salah");
 
+        // Cek Submit + sembuh antar pertarungan (+25 HP)
         var b2 = new Battle(dictionary, 2);
         b2.Board[0].Letter = 'm'; b2.Board[1].Letter = 'a'; b2.Board[2].Letter = 'k'; b2.Board[3].Letter = 'a'; b2.Board[4].Letter = 'n';
         b2.PlayerHp = 70;
@@ -195,7 +244,60 @@ public class BattleGame : MonoBehaviour
         Debug.Assert(ok && b2.WordsPlayed == 1 && b2.LongestWord == "MAKAN" && b2.BestHit > 0 && b2.TotalDamage == b2.BestHit, "Statistik Submit salah");
         Debug.Assert(b2.EnemyIndex == 1 && b2.PlayerHp == 70 + Battle.IntermissionHeal, "Sembuh antar pertarungan salah");
 
-        Debug.Log($"Prototipe siap: {dictionary.Count} kata dimuat, cek aturan dan statistik lulus.");
+        // Cek Lontar Anti-Lowbat: dari HP 60 -> PlayerMaxHp==120 dan HP==80
+        var bl = new Battle(dictionary, 3);
+        bl.PlayerHp = 60;
+        bl.AddPusaka(PusakaId.LontarAntiLowbat);
+        Debug.Assert(bl.PlayerMaxHp == 120 && bl.PlayerHp == 80, "Pusaka Lontar Anti-Lowbat salah");
+
+        // Cek Keris Aksara: kata 5 huruf = round(x*1.25), kata 4 huruf tidak berubah
+        var bk = new Battle(dictionary, 4);
+        char[] wordChars = { 'm', 'a', 'k', 'a', 'n' };
+        for (int i = 0; i < 5; i++)
+        {
+            bk.Board[i].Letter = wordChars[i];
+            bk.Board[i].Kind = TileKind.Normal;
+            bk.Board[i].Locked = false;
+            bk.Board[i].Empty = false;
+        }
+        var pick5 = new List<int> { 0, 1, 2, 3, 4 };
+        var pick4 = new List<int> { 0, 1, 2, 3 };
+        int dmg5Before = bk.Damage(pick5);
+        int dmg4Before = bk.Damage(pick4);
+        bk.AddPusaka(PusakaId.KerisAksara);
+        int dmg5After = bk.Damage(pick5);
+        int dmg4After = bk.Damage(pick4);
+        Debug.Assert(dmg5After == (int)System.Math.Round(dmg5Before * 1.25f), "Pusaka Keris Aksara (5 huruf) salah");
+        Debug.Assert(dmg4After == dmg4Before, "Pusaka Keris Aksara tidak boleh ubah kata 4 huruf");
+
+        // Cek Gasing Turbo: 2x Shuffle tidak ubah HP & tidak majukan musuh; ke-3 memajukan
+        var bg = new Battle(dictionary, 5);
+        bg.AddPusaka(PusakaId.GasingTurbo);
+        int bgHp0 = bg.PlayerHp;
+        int bgEnemyTurn0 = bg.Current.Turn;
+        EnemyAction bgEnemyNext0 = bg.Current.Next;
+        bg.Shuffle();
+        Debug.Assert(bg.PlayerHp == bgHp0 && bg.Current.Turn == bgEnemyTurn0 && bg.Current.Next == bgEnemyNext0 && bg.FreeShufflesLeft == 1 && !bg.LastEnemyActed, "Gasing Turbo kocok #1 salah");
+        bg.Shuffle();
+        Debug.Assert(bg.PlayerHp == bgHp0 && bg.Current.Turn == bgEnemyTurn0 && bg.Current.Next == bgEnemyNext0 && bg.FreeShufflesLeft == 0 && !bg.LastEnemyActed, "Gasing Turbo kocok #2 salah");
+        bg.Shuffle();
+        Debug.Assert(bg.PlayerHp == bgHp0 - bg.Current.Attack && bg.Current.Turn == bgEnemyTurn0 + 1 && bg.LastEnemyActed, "Gasing Turbo kocok #3 harus memajukan musuh");
+
+        // Cek tidak ada pusaka ganda dan maksimal 3
+        var bp = new Battle(dictionary, 6);
+        Debug.Assert(bp.AddPusaka(PusakaId.KerisAksara) && !bp.AddPusaka(PusakaId.KerisAksara) && bp.Pusaka.Count == 1, "Pusaka ganda lolos");
+        Debug.Assert(bp.AddPusaka(PusakaId.LontarAntiLowbat) && bp.AddPusaka(PusakaId.GasingTurbo) && bp.Pusaka.Count == 3, "Tambah 3 pusaka gagal");
+        Debug.Assert(!bp.AddPusaka(PusakaId.KerisAksara) && bp.Pusaka.Count == Battle.MaxPusaka, "Batas maksimal 3 pusaka salah");
+
+        // Cek data peta Jawa asli (TASK-006)
+        var mapData = MapScreen.LoadMapDataFromResources();
+        Debug.Assert(mapData != null && mapData.canvas != null && mapData.canvas.Length == 2 && Mathf.Approximately(mapData.canvas[0], 4320f) && Mathf.Approximately(mapData.canvas[1], 1920f), "Data peta Jawa salah");
+        Debug.Assert(mapData.nodes != null && mapData.nodes.Length == 11, "Jumlah node peta Jawa harus 11");
+        int pilotNodes = 0;
+        foreach (var n in mapData.nodes) if (n.pilot_stage > 0) pilotNodes++;
+        Debug.Assert(pilotNodes == 3, "Node pilot peta Jawa harus 3");
+
+        Debug.Log($"RAPAL! siap: {dictionary.Count} kata dimuat, cek aturan, balancing baru, 3 pusaka, dan peta Jawa lulus.");
     }
 
     public void ShowTitle()
@@ -207,14 +309,44 @@ public class BattleGame : MonoBehaviour
         battlePanel.SetActive(false);
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
+        pusakaPickPanel.SetActive(false);
+        if (mapScreen != null) mapScreen.Hide();
+        HidePusakaTooltip();
         if (titleHeroPuppet != null) titleHeroPuppet.ResetToStandby();
         if (titleTuyulPuppet != null) titleTuyulPuppet.ResetToStandby();
         UpdateTitleRecord();
         LayoutArenaLayers(titleBgLayers, titlePanel.GetComponent<RectTransform>(), ref lastTitleWidth, 1.0f);
     }
 
-    public void StartStage()
+    public void StartNewRunOnMap()
     {
+        battle = new Battle(dictionary, System.Environment.TickCount);
+        ShowMap(0, true);
+    }
+
+    public void ShowMap(int justDefeatedStage = 0, bool instantCenter = false)
+    {
+        StopAllCoroutines();
+        busy = false;
+        screenState = 3;
+        titlePanel.SetActive(false);
+        battlePanel.SetActive(false);
+        resultPanel.SetActive(false);
+        pausePanel.SetActive(false);
+        pusakaPickPanel.SetActive(false);
+        HidePusakaTooltip();
+
+        if (battle == null) battle = new Battle(dictionary, System.Environment.TickCount);
+        if (mapScreen != null) mapScreen.Show(battle, justDefeatedStage, instantCenter);
+    }
+
+    public void StartCurrentBattleFromMap()
+    {
+        if (battle == null || battle.Won || battle.Lost)
+        {
+            StartNewRunOnMap();
+            return;
+        }
         StopAllCoroutines();
         busy = false;
         screenState = 1;
@@ -222,10 +354,13 @@ public class BattleGame : MonoBehaviour
         battlePanel.SetActive(true);
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
+        pusakaPickPanel.SetActive(false);
+        if (mapScreen != null) mapScreen.Hide();
+        HidePusakaTooltip();
 
-        battle = new Battle(dictionary, System.Environment.TickCount);
+        battle.PrepareForBattle();
         picks.Clear();
-        playerFill = 1f;
+        playerFill = battle.PlayerHp / (float)Mathf.Max(1, battle.PlayerMaxHp);
         enemyFill = 1f;
         parallaxValue = 0f;
         parallaxTarget = 0f;
@@ -233,10 +368,16 @@ public class BattleGame : MonoBehaviour
         reactionBubble.gameObject.SetActive(false);
 
         if (heroPuppet != null) heroPuppet.ResetToStandby();
-        ActivateEnemyPuppet(0);
+        ActivateEnemyPuppet(battle.EnemyIndex);
         RefreshBattleUi();
         for (int i = 0; i < Battle.Size; i++)
             StartCoroutine(DropBounceTile(i, i * 0.018f));
+    }
+
+    public void StartStage()
+    {
+        battle = new Battle(dictionary, System.Environment.TickCount);
+        StartCurrentBattleFromMap();
     }
 
     void ShowResult(bool won)
@@ -244,6 +385,9 @@ public class BattleGame : MonoBehaviour
         screenState = 2;
         busy = false;
         pausePanel.SetActive(false);
+        pusakaPickPanel.SetActive(false);
+        if (mapScreen != null) mapScreen.Hide();
+        HidePusakaTooltip();
 
         bool newRecord = SaveRecords(won);
         resultPanel.SetActive(true);
@@ -271,10 +415,13 @@ public class BattleGame : MonoBehaviour
         {
             resultTitleText.text = "MENANG!";
             resultTitleText.color = PaperInk;
-            resultSubText.text = "Bab 1 Jawa selesai! Semua makhluk folklor takluk.";
+            resultSubText.text = "Bab 1 Jawa selesai! Jaka \"Jek\" menaklukkan semua makhluk folklor.";
             resultSubText.color = PaperInk;
             resultSubText.rectTransform.anchoredPosition = new Vector2(0f, 118f);
             resultRetryLabel.text = "Main lagi";
+            resultSecondaryLabel.text = "Ke Peta";
+            resultSecondaryButton.onClick.RemoveAllListeners();
+            resultSecondaryButton.onClick.AddListener(() => ShowMap(0, true));
             resultRecordText.color = PaperInk;
         }
         else
@@ -287,8 +434,11 @@ public class BattleGame : MonoBehaviour
             resultSubText.text = $"{enemyName} ({stageNum}/3) tinggal {remHp} HP lagi!";
             resultSubText.color = NightSubCream;
             resultSubText.rectTransform.anchoredPosition = new Vector2(0f, 200f);
-            loseTipText.text = TipForEnemy(battle.EnemyIndex);
+            loseTipText.text = TipForBattle(battle);
             resultRetryLabel.text = "Coba lagi";
+            resultSecondaryLabel.text = "Ke judul";
+            resultSecondaryButton.onClick.RemoveAllListeners();
+            resultSecondaryButton.onClick.AddListener(ShowTitle);
             resultRecordText.color = GoldPaper;
         }
 
@@ -304,18 +454,106 @@ public class BattleGame : MonoBehaviour
         LayoutArenaLayers(resultBgLayerRts, resultPanel.GetComponent<RectTransform>(), ref lastResultWidth, 1.0f);
     }
 
-    // Editor verification helper so automated tests can inspect Title, Battle, Win, Lose, and Enemy poses cleanly.
+    public void ShowPusakaPicker(string subtitle, System.Action<PusakaId> onPicked)
+    {
+        if (battle == null) return;
+        HidePusakaTooltip();
+        onPusakaPickedCallback = onPicked;
+
+        var available = battle.AvailablePusaka();
+        pusakaPickSubtitle.text = string.IsNullOrEmpty(subtitle) ? "Pilih 1 pusaka untuk Jaka \"Jek\"." : subtitle;
+        pusakaPickFooter.text = $"HP Jek: {battle.PlayerHp}/{battle.PlayerMaxHp}  ·  Pusaka: {battle.Pusaka.Count}/{Battle.MaxPusaka}";
+
+        for (int i = 0; i < Battle.MaxPusaka; i++)
+        {
+            bool show = i < available.Count;
+            pusakaCardRoots[i].SetActive(show);
+            if (!show) continue;
+            var id = available[i];
+            pusakaCardIds[i] = id;
+            pusakaCardIcons[i].sprite = PusakaIcon(id);
+            pusakaCardTitles[i].text = Battle.PusakaName(id);
+            pusakaCardDescs[i].text = Battle.PusakaDescription(id);
+        }
+
+        pusakaPickPanel.SetActive(true);
+    }
+
+    void OnPusakaCardChosen(int cardIdx)
+    {
+        if (!pusakaPickPanel.activeSelf || cardIdx < 0 || cardIdx >= Battle.MaxPusaka) return;
+        PusakaId chosen = pusakaCardIds[cardIdx];
+        pusakaPickPanel.SetActive(false);
+        var cb = onPusakaPickedCallback;
+        onPusakaPickedCallback = null;
+        cb?.Invoke(chosen);
+    }
+
+    // Editor verification helper so automated tests can inspect Title, Battle, Pusaka Picker, Win, Lose, and Enemy poses cleanly.
     public void DebugShowScreen(string mode)
     {
         if (mode == "title") { ShowTitle(); return; }
         if (battle == null) battle = new Battle(dictionary, 42);
+        if (mode == "peta_awal")
+        {
+            battle = new Battle(dictionary, 42);
+            ShowMap(0, true);
+            return;
+        }
+        if (mode == "peta_boss")
+        {
+            battle = new Battle(dictionary, 42);
+            battle.EnemyIndex = 2;
+            battle.AddPusaka(PusakaId.KerisAksara);
+            battle.AddPusaka(PusakaId.LontarAntiLowbat);
+            battle.PlayerHp = 112;
+            ShowMap(0, true);
+            return;
+        }
         if (mode == "battle")
         {
             StartStage();
-            // Seed a clear readable board with 1 fire tile & 1 heal tile for visual inspection
             battle.Board[5].Kind = TileKind.Fire;
             battle.Board[10].Kind = TileKind.Heal;
             picks.Clear();
+            RefreshBattleUi();
+            return;
+        }
+        if (mode == "pusaka_pilih")
+        {
+            StartStage();
+            battle.EnemyIndex = 1;
+            battle.PlayerHp = 88;
+            ActivateEnemyPuppet(0);
+            if (activeEnemyPuppet != null) activeEnemyPuppet.Defeat(true);
+            RefreshBattleUi();
+            ShowPusakaPicker("Tuyul kalah! (+25 HP) Pilih 1 pusaka untuk Jek.", _ => { });
+            return;
+        }
+        if (mode == "pusaka_battle")
+        {
+            StartStage();
+            battle.EnemyIndex = 2;
+            battle.PlayerHp = 94;
+            battle.AddPusaka(PusakaId.KerisAksara);
+            battle.AddPusaka(PusakaId.GasingTurbo);
+            battle.Current.Hp = 112;
+            battle.Current.Next = EnemyAction.Charge;
+            battle.Log = "Buto bersiap di Gunung Bromo!";
+            // Seed a clear 5-letter word "MAKAN" + fire & heal tiles to demonstrate Keris Aksara + Gasing Turbo
+            char[] demo = { 'm', 'a', 'k', 'a', 'n' };
+            for (int i = 0; i < 5; i++)
+            {
+                battle.Board[i].Letter = demo[i];
+                battle.Board[i].Kind = TileKind.Normal;
+                battle.Board[i].Locked = false;
+                battle.Board[i].Empty = false;
+            }
+            battle.Board[6].Kind = TileKind.Fire;
+            battle.Board[11].Kind = TileKind.Heal;
+            picks.Clear();
+            picks.Add(0); picks.Add(1); picks.Add(2); picks.Add(3); picks.Add(4);
+            ActivateEnemyPuppet(2);
             RefreshBattleUi();
             return;
         }
@@ -346,8 +584,8 @@ public class BattleGame : MonoBehaviour
             battle.WordsPlayed = 11;
             battle.LongestWord = "NUSANTARA";
             battle.BestHit = 38;
-            battle.TotalDamage = 224;
-            battle.Turns = 13;
+            battle.TotalDamage = 255;
+            battle.Turns = 15;
             titlePanel.SetActive(false);
             battlePanel.SetActive(false);
             ShowResult(true);
@@ -355,26 +593,31 @@ public class BattleGame : MonoBehaviour
         }
         if (mode == "lose")
         {
-            battle.EnemyIndex = 1;
-            battle.Current.Hp = 24;
+            battle.EnemyIndex = 2;
+            battle.Current.Hp = 42;
             battle.PlayerHp = 0;
-            battle.WordsPlayed = 7;
-            battle.LongestWord = "CANDA";
-            battle.BestHit = 18;
-            battle.TotalDamage = 86;
-            battle.Turns = 9;
+            battle.WordsPlayed = 9;
+            battle.LongestWord = "MAKA";
+            battle.BestHit = 12;
+            battle.TotalDamage = 88;
+            battle.Turns = 11;
             titlePanel.SetActive(false);
             battlePanel.SetActive(false);
             ShowResult(false);
         }
     }
 
-    static string TipForEnemy(int enemyIdx) => enemyIdx switch
+    static string TipForBattle(Battle b)
     {
-        0 => "Saat muncul \"Curi huruf\", pakai huruf langka dulu sebelum dicuri Tuyul.",
-        1 => "Susun kata 5 huruf atau lebih untuk langsung membuka ubin yang dikunci Genderuwo.",
-        _ => "Buto mengumpulkan tenaga sebelum menghantam 24 HP. Simpan ubin api atau sembuh untuk membalas!"
-    };
+        if (b == null) return "Susun kata lebih panjang untuk damage berlipat!";
+        if (b.EnemyIndex == 0)
+            return "Saat muncul \"Nyolong Dikit!\", pakai huruf langka dulu sebelum dicuri Tuyul.";
+        if (b.EnemyIndex == 1)
+            return "Susun kata 5 huruf atau lebih untuk langsung membuka ubin yang kena Ghosting.";
+        if ((b.LongestWord != null ? b.LongestWord.Length : 0) <= 4)
+            return "Buto cuma takut kata 5+ huruf!";
+        return $"Buto siap-siap Full Smash ({b.Enemies[2].Attack * Battle.SmashMultiplier} HP)! Simpan ubin api atau sembuh untuk membalas.";
+    }
 
     bool SaveRecords(bool won)
     {
@@ -414,6 +657,7 @@ public class BattleGame : MonoBehaviour
     void OnTile(int i)
     {
         if (busy || battle == null || battle.Won || battle.Lost) return;
+        HidePusakaTooltip();
         int existing = picks.IndexOf(i);
         if (existing >= 0)
         {
@@ -431,6 +675,7 @@ public class BattleGame : MonoBehaviour
     void OnUndo()
     {
         if (busy || picks.Count == 0) return;
+        HidePusakaTooltip();
         picks.RemoveAt(picks.Count - 1);
         RefreshBattleUi();
     }
@@ -438,6 +683,7 @@ public class BattleGame : MonoBehaviour
     void OnAttack()
     {
         if (busy || battle == null || battle.Won || battle.Lost) return;
+        HidePusakaTooltip();
 
         var usedIndices = new List<int>(picks);
         var usedLetters = new List<char>(picks.Count);
@@ -457,14 +703,57 @@ public class BattleGame : MonoBehaviour
     void OnShuffle()
     {
         if (busy || battle == null || battle.Won || battle.Lost) return;
+        HidePusakaTooltip();
         picks.Clear();
         battle.Shuffle();
         StartCoroutine(ResolveShuffleRoutine());
     }
 
+    void OnPusakaSlotTap(int slotIdx)
+    {
+        if (battle == null || slotIdx < 0 || slotIdx >= battle.Pusaka.Count)
+        {
+            HidePusakaTooltip();
+            return;
+        }
+        if (openPusakaTooltipSlot == slotIdx && pusakaTooltipGo != null && pusakaTooltipGo.activeSelf)
+        {
+            HidePusakaTooltip();
+            return;
+        }
+
+        PusakaId id = battle.Pusaka[slotIdx];
+        openPusakaTooltipSlot = slotIdx;
+        pusakaTooltipTimer = 3.8f;
+        pusakaTooltipTitle.text = Battle.PusakaName(id);
+        string desc = Battle.PusakaDescription(id);
+        if (id == PusakaId.GasingTurbo)
+            desc += $" (Sisa: {battle.FreeShufflesLeft})";
+        pusakaTooltipDesc.text = desc;
+
+        if (pusakaSlotRects[slotIdx] != null && pusakaTooltipRect != null)
+        {
+            pusakaTooltipGo.SetActive(true);
+            Vector3 slotWorld = pusakaSlotRects[slotIdx].position;
+            Vector3 localPos = safeRoot.InverseTransformPoint(slotWorld);
+            float clampedX = Mathf.Clamp(localPos.x, -210f, 210f);
+            pusakaTooltipRect.anchoredPosition = new Vector2(clampedX, localPos.y + 114f);
+            StartCoroutine(Pop(pusakaTooltipRect, 1.05f));
+        }
+    }
+
+    void HidePusakaTooltip()
+    {
+        openPusakaTooltipSlot = -1;
+        pusakaTooltipTimer = 0f;
+        if (pusakaTooltipGo != null) pusakaTooltipGo.SetActive(false);
+    }
+
     void TogglePause(bool open)
     {
         if (screenState != 1) return;
+        if (pusakaPickPanel != null && pusakaPickPanel.activeSelf) return;
+        HidePusakaTooltip();
         pausePanel.SetActive(open);
     }
 
@@ -525,12 +814,22 @@ public class BattleGame : MonoBehaviour
                 yield break;
             }
 
-            enemyFill = 1f;
-            ActivateEnemyPuppet(battle.EnemyIndex);
-            RefreshBattleUi();
-            yield return StartCoroutine(SlideInEnemy());
-            busy = false;
-            SetControlsInteractable(true);
+            int defeatedStage = battle.EnemyIndex;
+            if (battle.Pusaka.Count < Battle.MaxPusaka && battle.AvailablePusaka().Count > 0)
+            {
+                bool pickedDone = false;
+                PusakaId chosenId = default;
+                string sub = interHeal > 0
+                    ? $"{defeated} kalah! (+{interHeal} HP) Pilih 1 pusaka untuk Jek."
+                    : $"{defeated} kalah! Pilih 1 pusaka untuk Jek.";
+                ShowPusakaPicker(sub, id => { chosenId = id; pickedDone = true; });
+                while (!pickedDone) yield return null;
+
+                battle.AddPusaka(chosenId);
+            }
+
+            // Return to Java Map: defeated enemy plays Defeat, next node unlocks, Jaka hops along the road!
+            ShowMap(defeatedStage, false);
             yield break;
         }
 
@@ -558,6 +857,9 @@ public class BattleGame : MonoBehaviour
         busy = true;
         SetControlsInteractable(false);
         RefreshBattleUi();
+
+        if (battle.LastShuffleWasFree)
+            StartCoroutine(ShowReaction("Kocok gratis!"));
 
         for (int i = 0; i < Battle.Size; i++)
             if (!battle.Board[i].Locked && !battle.Board[i].Empty)
@@ -634,7 +936,7 @@ public class BattleGame : MonoBehaviour
         if (battle == null) return;
         var e = battle.Current;
 
-        playerHpLabel.text = $"KAMU {battle.PlayerHp}/{Battle.PlayerMaxHp}";
+        playerHpLabel.text = $"JEK {battle.PlayerHp}/{battle.PlayerMaxHp}";
         int stageNum = Mathf.Min(battle.EnemyIndex + 1, battle.Enemies.Count);
         stageLabel.text = $"BAB 1 JAWA\n{stageNum} / {battle.Enemies.Count}";
 
@@ -757,11 +1059,17 @@ public class BattleGame : MonoBehaviour
                 int baseSum = battle.BaseLetterSum(picks);
                 float lenMult = Battle.LengthBonus(picks.Count);
                 bool fire = battle.HasFireTile(picks);
-                formulaText.text = fire ? $"{baseSum} x{lenMult:0.##} x1.5 =" : $"{baseSum} x{lenMult:0.##} =";
+                bool keris = battle.HasPusaka(PusakaId.KerisAksara) && picks.Count >= Battle.KerisMinLength;
+                formulaText.fontSize = (fire && keris) ? 23 : 27;
+                string mults = $"x{lenMult:0.##}";
+                if (fire) mults += " x1.5";
+                if (keris) mults += " x1.25";
+                formulaText.text = $"{baseSum} {mults} =";
                 damagePreviewText.text = battle.Damage(picks).ToString();
             }
             else
             {
+                formulaText.fontSize = 27;
                 formulaText.text = picks.Count < Battle.MinWordLength ? $"min {Battle.MinWordLength} huruf" : "belum valid";
                 damagePreviewText.text = "";
             }
@@ -770,29 +1078,85 @@ public class BattleGame : MonoBehaviour
         undoButton.gameObject.SetActive(picks.Count > 0);
         attackGroup.alpha = valid ? 1f : 0.55f;
         logText.text = battle.Log;
+
+        RefreshPusakaRowUi();
+        RefreshShuffleBadgeUi();
     }
+
+    void RefreshPusakaRowUi()
+    {
+        if (battle == null) return;
+        for (int i = 0; i < Battle.MaxPusaka; i++)
+        {
+            bool filled = i < battle.Pusaka.Count;
+            if (pusakaSlotFilledGo[i] != null) pusakaSlotFilledGo[i].SetActive(filled);
+            if (pusakaSlotEmptyGo[i] != null) pusakaSlotEmptyGo[i].SetActive(!filled);
+            if (!filled) continue;
+
+            PusakaId id = battle.Pusaka[i];
+            if (pusakaSlotIcons[i] != null) pusakaSlotIcons[i].sprite = PusakaIcon(id);
+            if (pusakaSlotNames[i] != null) pusakaSlotNames[i].text = Battle.PusakaName(id);
+        }
+    }
+
+    void RefreshShuffleBadgeUi()
+    {
+        if (battle == null || shuffleFreeBadgeGo == null) return;
+        bool hasFree = battle.FreeShufflesLeft > 0;
+        shuffleFreeBadgeGo.SetActive(hasFree);
+        if (hasFree) shuffleFreeBadgeText.text = battle.FreeShufflesLeft.ToString();
+        if (shuffleSubLabel != null) shuffleSubLabel.gameObject.SetActive(hasFree);
+        if (shuffleLabel != null) shuffleLabel.rectTransform.anchoredPosition = hasFree ? new Vector2(0f, 10f) : Vector2.zero;
+    }
+
+    Sprite PusakaIcon(PusakaId id) => id switch
+    {
+        PusakaId.KerisAksara => kerisIconSprite,
+        PusakaId.LontarAntiLowbat => lontarIconSprite,
+        PusakaId.GasingTurbo => gasingIconSprite,
+        _ => kerisIconSprite
+    };
 
     void UpdateTelegraphLabel(Enemy e)
     {
         int rem = Battle.TurnsUntilAbility(e);
         if (e.Next == EnemyAction.Smash)
         {
-            intentTelegraphText.text = $"AWAS: Hantam {e.Attack * 3}!";
+            intentTelegraphText.text = $"AWAS: Full Smash! ({e.Attack * Battle.SmashMultiplier})";
             intentTelegraphText.color = EnemyHpText;
             intentPanelBg.color = TelegraphDangerBg;
             return;
         }
 
         intentPanelBg.color = PaperCard;
+        if (e.Next == EnemyAction.Charge)
+        {
+            intentTelegraphText.text = "Siap-siap Full Smash...";
+            intentTelegraphText.color = EnemyHpText;
+            return;
+        }
+        if (e.Next == EnemyAction.Steal)
+        {
+            intentTelegraphText.text = "Nyolong Dikit!";
+            intentTelegraphText.color = EnemyHpText;
+            return;
+        }
+        if (e.Next == EnemyAction.Lock)
+        {
+            intentTelegraphText.text = "Ghosting!";
+            intentTelegraphText.color = EnemyHpText;
+            return;
+        }
+
         intentTelegraphText.color = rem <= 1 ? EnemyHpText : TelegraphWarn;
         string abilityLabel = e.Ability switch
         {
-            EnemyAction.Steal => "Curi huruf",
-            EnemyAction.Lock => "Kunci 2 ubin",
-            EnemyAction.Charge => "Kumpul tenaga",
+            EnemyAction.Steal => "Nyolong Dikit",
+            EnemyAction.Lock => "Ghosting",
+            EnemyAction.Charge => "Full Smash",
             _ => "Jurus"
         };
-        intentTelegraphText.text = rem == 0 ? $"Berikutnya: {abilityLabel}!" : $"{abilityLabel} dalam {rem}";
+        intentTelegraphText.text = $"{abilityLabel} dalam {rem}";
     }
 
     void SetControlsInteractable(bool enabled)
@@ -822,11 +1186,17 @@ public class BattleGame : MonoBehaviour
 
         if (screenState != 1 || battle == null) return;
 
+        if (pusakaTooltipTimer > 0f)
+        {
+            pusakaTooltipTimer -= Time.deltaTime;
+            if (pusakaTooltipTimer <= 0f) HidePusakaTooltip();
+        }
+
         LayoutArenaLayers(battleBgLayers, arenaRect, ref lastArenaWidth, 1.0f);
         UpdateBattleParallax();
 
         var e = battle.Current;
-        float targetPlayer = battle.PlayerHp / (float)Battle.PlayerMaxHp;
+        float targetPlayer = battle.PlayerHp / (float)battle.PlayerMaxHp;
         float targetEnemy = e == null ? 0f : Mathf.Max(0, e.Hp) / (float)e.MaxHp;
         playerFill = Mathf.MoveTowards(playerFill, targetPlayer, Time.deltaTime * 2.2f);
         enemyFill = Mathf.MoveTowards(enemyFill, targetEnemy, Time.deltaTime * 2.2f);
@@ -894,7 +1264,12 @@ public class BattleGame : MonoBehaviour
 
         if (screenState == 1)
         {
-            if (pausePanel.activeSelf) TogglePause(false);
+            if (pusakaPickPanel != null && pusakaPickPanel.activeSelf) return;
+            TogglePause(!pausePanel.activeSelf);
+        }
+        else if (screenState == 3)
+        {
+            if (mapScreen != null && mapScreen.IsPauseOpen) mapScreen.SetPauseOpen(false);
             else ShowTitle();
         }
         else if (screenState == 2)
@@ -1096,8 +1471,9 @@ public class BattleGame : MonoBehaviour
         fireFlameSprite = MakePaperFlameSprite(64);
         healLeafSprite = MakePaperLeafSprite(64);
         padlockIconSprite = MakePaperPadlockSprite(96);
-        kerisIconSprite = MakeKerisPaperIcon(64);
-        gongIconSprite = MakeGongPaperIcon(64);
+        kerisIconSprite = MakeKerisPaperIcon(96);
+        lontarIconSprite = MakeLontarPaperIcon(96);
+        gasingIconSprite = MakeGasingPaperIcon(96);
         dashedSlotSprite = MakeDashedPaperSlot(192, 72, 18);
         starPaperSprite = MakePaperStarSprite(96);
         moonPaperSprite = MakePaperMoonSprite(96);
@@ -1136,8 +1512,11 @@ public class BattleGame : MonoBehaviour
         ApplySafeAreaIfNeeded();
 
         BuildTitlePanel();
+        BuildMapPanel();
         BuildBattlePanel();
         BuildResultPanel();
+        BuildPusakaTooltip();
+        BuildPusakaPickPanel();
         BuildPausePanel();
 
         flashOverlay = MakeImage(canvasGo.transform, square, Color.clear);
@@ -1224,24 +1603,52 @@ public class BattleGame : MonoBehaviour
 
         // Paper Ribbon Title Banner matching peta_bab1_jawa_mockup.png!
         var ribbon = BuildPaperRibbon(titlePanel.transform, 0f, 645f, 820f, 150f, PaperCard, RibbonTailRed);
-        var titleTxt = MakeText(ribbon.body.transform, "Game Word Block", 68, PaperInk, true);
+        var titleTxt = MakeText(ribbon.body.transform, "RAPAL!", 78, PaperInk, true);
         Stretch(titleTxt.rectTransform, 14f);
 
         // Subtitle paper tag tucked beneath main ribbon
         var subCard = MakePaperBox(titlePanel.transform, PaperCardAlt, PaperBorder, 16f, 5f, -6f);
         subCard.raycastTarget = false;
-        Place(subCard.transform.parent.GetComponent<RectTransform>(), 0f, 520f, 540f, 62f);
-        var subTxt = MakeText(subCard.transform, "Penjaga Kata Nusantara", 31, PaperInk, true);
+        Place(subCard.transform.parent.GetComponent<RectTransform>(), 0f, 520f, 620f, 64f);
+        var subTxt = MakeText(subCard.transform, "Jaka \"Jek\"  ·  Penjaga Kata Nusantara", 28, PaperInk, true);
         Stretch(subTxt.rectTransform);
 
         // Tactile Paper "MAIN" button + record strip in bottom tray
-        MakePaperButton(tray.transform, "MAIN", 0f, 82f, 840f, 134f, AttackBtnFill, AttackBtnBorder, Color.white, 56, StartStage);
+        MakePaperButton(tray.transform, "MAIN", 0f, 82f, 840f, 134f, AttackBtnFill, AttackBtnBorder, Color.white, 56, StartNewRunOnMap);
 
         var recCard = MakePaperBox(tray.transform, PaperCard, PaperBorder, 16f, 4f, -6f);
         recCard.raycastTarget = false;
         Place(recCard.transform.parent.GetComponent<RectTransform>(), 0f, -66f, 840f, 70f);
         titleRecordText = MakeText(recCard.transform, "", 28, PaperInkSoft, true);
         Stretch(titleRecordText.rectTransform, 16f);
+    }
+
+    void BuildMapPanel()
+    {
+        var mapGo = new GameObject("MapPanel", typeof(RectTransform), typeof(MapScreen));
+        mapGo.transform.SetParent(safeRoot, false);
+        mapScreen = mapGo.GetComponent<MapScreen>();
+        mapScreen.Initialize(new MapScreen.Assets
+        {
+            fontBold = fontBold,
+            fontRegular = fontRegular,
+            square = square,
+            circle = circle,
+            paperCard = paperCardSprite,
+            paperCardFlat = paperCardFlatSprite,
+            paperBar = paperBarSprite,
+            ribbonTailL = ribbonTailLeftSprite,
+            ribbonTailR = ribbonTailRightSprite,
+            padlock = padlockIconSprite,
+            dashedSlot = dashedSlotSprite,
+            mapTiles = mapTileSprites,
+            pusakaIcon = PusakaIcon,
+            heroPrefab = heroPaperPrefab,
+            tuyulPrefab = tuyulPaperPrefab,
+            genderuwoPrefab = genderuwoPaperPrefab,
+            butoPrefab = butoPaperPrefab,
+        }, StartCurrentBattleFromMap, StartNewRunOnMap, ShowTitle);
+        mapGo.SetActive(false);
     }
 
     void BuildBattlePanel()
@@ -1295,7 +1702,7 @@ public class BattleGame : MonoBehaviour
         leftV.childControlWidth = true;
         leftV.childControlHeight = true;
 
-        playerHpLabel = MakeText(leftCol.transform, "KAMU 100/100", 29, HeroHpText, true);
+        playerHpLabel = MakeText(leftCol.transform, "JEK 100/100", 29, HeroHpText, true);
         playerHpLabel.alignment = TextAnchor.MiddleLeft;
         playerHpLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
         playerBarFill = MakePaperHpBar(leftCol.transform, HeroHpFill);
@@ -1314,7 +1721,7 @@ public class BattleGame : MonoBehaviour
         rightV.childControlWidth = true;
         rightV.childControlHeight = true;
 
-        enemyHpLabel = MakeText(rightCol.transform, "TUYUL 40/40", 29, EnemyHpText, true);
+        enemyHpLabel = MakeText(rightCol.transform, "TUYUL 45/45", 29, EnemyHpText, true);
         enemyHpLabel.alignment = TextAnchor.MiddleRight;
         enemyHpLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
         enemyBarFill = MakePaperHpBar(rightCol.transform, EnemyHpFill);
@@ -1477,11 +1884,11 @@ public class BattleGame : MonoBehaviour
         intentNameText.alignment = TextAnchor.MiddleLeft;
         intentNameText.gameObject.AddComponent<LayoutElement>().preferredWidth = 215f;
 
-        intentAtkText = MakeText(intentWrap.transform, "Cakar 5", 30, PaperInk, false);
+        intentAtkText = MakeText(intentWrap.transform, "Cakar 4", 30, PaperInk, false);
         intentAtkText.alignment = TextAnchor.MiddleLeft;
         intentAtkText.gameObject.AddComponent<LayoutElement>().preferredWidth = 175f;
 
-        intentTelegraphText = MakeText(intentWrap.transform, "Curi huruf dalam 2", 30, TelegraphWarn, true);
+        intentTelegraphText = MakeText(intentWrap.transform, "Nyolong Dikit dalam 1", 30, TelegraphWarn, true);
         intentTelegraphText.alignment = TextAnchor.MiddleRight;
         intentTelegraphText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
@@ -1501,8 +1908,8 @@ public class BattleGame : MonoBehaviour
         wordDisplayText = MakeText(wordCard.transform, "", 54, PaperInk, true);
         wordDisplayText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        formulaText = MakeText(wordCard.transform, "", 29, PaperInkSoft, true);
-        formulaText.gameObject.AddComponent<LayoutElement>().preferredWidth = 172f;
+        formulaText = MakeText(wordCard.transform, "", 27, PaperInkSoft, true);
+        formulaText.gameObject.AddComponent<LayoutElement>().preferredWidth = 224f;
 
         damagePreviewText = MakeText(wordCard.transform, "", 52, EnemyHpText, true);
         damagePreviewText.gameObject.AddComponent<LayoutElement>().preferredWidth = 86f;
@@ -1512,52 +1919,92 @@ public class BattleGame : MonoBehaviour
         logText = MakeText(mid.transform, "", 24, PaperInkSoft, false);
         logText.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
 
-        // 3 Pusaka cardstock slots (static preview — out of TASK-004 gameplay scope)
+        // 3 Live Pusaka cardstock slots (TASK-005): tap filled slot for paper tooltip
         var pusakaRow = new GameObject("PusakaRow", typeof(RectTransform));
         pusakaRow.transform.SetParent(mid.transform, false);
-        pusakaRow.AddComponent<LayoutElement>().preferredHeight = 72f;
+        pusakaRow.AddComponent<LayoutElement>().preferredHeight = 76f;
         var pH = pusakaRow.AddComponent<HorizontalLayoutGroup>();
-        pH.spacing = 16f;
+        pH.spacing = 14f;
         pH.childControlWidth = true;
         pH.childControlHeight = true;
         pH.childForceExpandWidth = true;
 
-        BuildPusakaSlot(pusakaRow.transform, kerisIconSprite, "Keris", "Segera");
-        BuildPusakaSlot(pusakaRow.transform, gongIconSprite, "Gong", "Segera");
-
-        var emptySlot = MakeImage(pusakaRow.transform, dashedSlotSprite, PaperBorder);
-        emptySlot.raycastTarget = false;
-        var emptyLbl = MakeText(emptySlot.transform, "Pusaka 3", 24, PaperInkSoft, true);
-        Stretch(emptyLbl.rectTransform);
+        for (int i = 0; i < Battle.MaxPusaka; i++)
+            BuildLivePusakaSlot(pusakaRow.transform, i);
     }
 
-    void BuildPusakaSlot(Transform parent, Sprite iconSprite, string title, string subtitle)
+    void BuildLivePusakaSlot(Transform parent, int slotIdx)
     {
-        var slot = MakePaperBox(parent, PaperCard, PaperBorder, 14f, 4f, -6f);
-        slot.raycastTarget = false;
+        var slotRoot = new GameObject("PusakaSlot_" + slotIdx, typeof(RectTransform));
+        slotRoot.transform.SetParent(parent, false);
+        slotRoot.AddComponent<LayoutElement>().flexibleWidth = 1f;
+        pusakaSlotRects[slotIdx] = slotRoot.GetComponent<RectTransform>();
 
-        var h = slot.gameObject.AddComponent<HorizontalLayoutGroup>();
-        h.padding = new RectOffset(14, 12, 8, 8);
-        h.spacing = 10f;
+        // Empty dashed paper slot
+        var emptySlot = MakeImage(slotRoot.transform, dashedSlotSprite, PaperBorder);
+        emptySlot.name = "Empty";
+        emptySlot.raycastTarget = false;
+        Stretch(emptySlot.rectTransform);
+        var emptyLbl = MakeText(emptySlot.transform, $"Pusaka {slotIdx + 1}", 23, PaperInkSoft, true);
+        Stretch(emptyLbl.rectTransform);
+        pusakaSlotEmptyGo[slotIdx] = emptySlot.gameObject;
+
+        // Filled clickable cardstock slot
+        var filledGo = new GameObject("Filled", typeof(RectTransform));
+        filledGo.transform.SetParent(slotRoot.transform, false);
+        Stretch(filledGo.GetComponent<RectTransform>());
+        pusakaSlotFilledGo[slotIdx] = filledGo;
+
+        var shadow = MakeSlicedPaper(filledGo.transform, paperCardFlatSprite, PaperShadow, 14f);
+        shadow.raycastTarget = false;
+        var sRt = shadow.rectTransform;
+        sRt.anchorMin = Vector2.zero;
+        sRt.anchorMax = Vector2.one;
+        sRt.offsetMin = new Vector2(4f, -6f);
+        sRt.offsetMax = new Vector2(4f, -6f);
+
+        var face = MakeSlicedPaper(filledGo.transform, paperCardSprite, PaperCard, 14f);
+        face.name = "Face";
+        Stretch(face.rectTransform);
+
+        var btn = filledGo.AddComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.targetGraphic = face;
+        int captured = slotIdx;
+        btn.onClick.AddListener(() => OnPusakaSlotTap(captured));
+
+        var press = filledGo.AddComponent<PaperButtonPress>();
+        press.faceRect = face.rectTransform;
+        press.shadowRect = sRt;
+        press.restShadowOffset = new Vector2(4f, -6f);
+        press.pressedFaceShift = new Vector2(2f, -3f);
+
+        var h = face.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.padding = new RectOffset(10, 10, 6, 6);
+        h.spacing = 8f;
         h.childAlignment = TextAnchor.MiddleLeft;
         h.childControlWidth = true;
         h.childControlHeight = true;
         h.childForceExpandWidth = false;
         h.childForceExpandHeight = false;
 
-        var icon = MakeImage(slot.transform, iconSprite, Color.white);
+        var icon = MakeImage(face.transform, kerisIconSprite, Color.white);
         icon.raycastTarget = false;
+        icon.preserveAspect = true;
         var ile = icon.gameObject.AddComponent<LayoutElement>();
-        ile.preferredWidth = 48f;
-        ile.preferredHeight = 48f;
+        ile.preferredWidth = 46f;
+        ile.preferredHeight = 46f;
+        pusakaSlotIcons[slotIdx] = icon;
 
-        var txt = MakeText(slot.transform, $"{title}\n<color=#6c5038>{subtitle}</color>", 23, PaperInk, true);
-        txt.supportRichText = true;
+        var txt = MakeText(face.transform, "", 21, PaperInk, true);
         txt.alignment = TextAnchor.MiddleLeft;
-        txt.lineSpacing = 0.90f;
+        txt.lineSpacing = 0.88f;
         var tle = txt.gameObject.AddComponent<LayoutElement>();
         tle.flexibleWidth = 1f;
-        tle.preferredHeight = 52f;
+        tle.preferredHeight = 56f;
+        pusakaSlotNames[slotIdx] = txt;
+
+        filledGo.SetActive(false);
     }
 
     void BuildGridSection(Transform parent)
@@ -1647,6 +2094,40 @@ public class BattleGame : MonoBehaviour
         hlg.childForceExpandHeight = true;
 
         shuffleButton = MakeInlinePaperButton(row.transform, "Acak", 216f, 110f, ShuffleBtnFill, ShuffleBtnBorder, PaperCard, 40, OnShuffle);
+        shuffleLabel = shuffleButton.GetComponentInChildren<Text>();
+        var shuffleFace = shuffleButton.transform.Find("Face");
+        if (shuffleFace != null)
+        {
+            shuffleSubLabel = MakeText(shuffleFace, "GRATIS", 19, DamageYellow, true);
+            Place(shuffleSubLabel.rectTransform, 0f, -29f, 180f, 28f);
+            shuffleSubLabel.gameObject.SetActive(false);
+
+            // Paper gold badge at top-right corner showing remaining Gasing Turbo free shuffles
+            var badgeRoot = new GameObject("FreeShuffleBadge", typeof(RectTransform));
+            badgeRoot.transform.SetParent(shuffleFace, false);
+            var bRt = badgeRoot.GetComponent<RectTransform>();
+            bRt.anchorMin = bRt.anchorMax = new Vector2(1f, 1f);
+            bRt.pivot = new Vector2(0.5f, 0.5f);
+            bRt.anchoredPosition = new Vector2(-6f, -4f);
+            bRt.sizeDelta = new Vector2(48f, 48f);
+
+            var bSh = MakeImage(badgeRoot.transform, circle, PaperShadowStrong);
+            bSh.raycastTarget = false;
+            Place(bSh.rectTransform, 3f, -4f, 48f, 48f);
+
+            var bBorder = MakeImage(badgeRoot.transform, circle, PaperBorder);
+            bBorder.raycastTarget = false;
+            Place(bBorder.rectTransform, 0f, 0f, 48f, 48f);
+
+            var bFill = MakeImage(badgeRoot.transform, circle, GoldPaper);
+            bFill.raycastTarget = false;
+            Place(bFill.rectTransform, 0f, 0f, 40f, 40f);
+
+            shuffleFreeBadgeText = MakeText(bFill.transform, "2", 26, PaperInk, true);
+            Stretch(shuffleFreeBadgeText.rectTransform);
+            shuffleFreeBadgeGo = badgeRoot;
+            badgeRoot.SetActive(false);
+        }
 
         attackButton = MakeInlinePaperButton(row.transform, "SERANG!", 0f, 110f, AttackBtnFill, AttackBtnBorder, PaperCard, 52, OnAttack);
         attackButton.GetComponent<LayoutElement>().flexibleWidth = 1f;
@@ -1783,10 +2264,11 @@ public class BattleGame : MonoBehaviour
         resultRecordText = MakeText(root.transform, "", 29, PaperInk, true);
         Place(resultRecordText.rectTransform, 0f, -402f, 880f, 56f);
 
-        var retryBtn = MakePaperButton(root.transform, "Main lagi", 0f, -526f, 760f, 120f, AttackBtnFill, AttackBtnBorder, PaperCard, 46, StartStage);
+        var retryBtn = MakePaperButton(root.transform, "Main lagi", 0f, -526f, 760f, 120f, AttackBtnFill, AttackBtnBorder, PaperCard, 46, StartNewRunOnMap);
         resultRetryLabel = retryBtn.GetComponentInChildren<Text>();
 
-        MakePaperButton(root.transform, "Ke judul", 0f, -668f, 760f, 106f, MenuBtnFill, PaperBorder, PaperInk, 40, ShowTitle);
+        resultSecondaryButton = MakePaperButton(root.transform, "Ke judul", 0f, -668f, 760f, 106f, MenuBtnFill, PaperBorder, PaperInk, 40, ShowTitle);
+        resultSecondaryLabel = resultSecondaryButton.GetComponentInChildren<Text>();
     }
 
     void BuildPaperStar(Transform parent, float x, float y, float size, float rot)
@@ -1802,6 +2284,168 @@ public class BattleGame : MonoBehaviour
         fg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
     }
 
+    void BuildPusakaTooltip()
+    {
+        var card = MakePaperBox(safeRoot, PaperCard, PaperBorder, 18f, 6f, -9f);
+        card.raycastTarget = false;
+        pusakaTooltipRect = card.transform.parent.GetComponent<RectTransform>();
+        pusakaTooltipGo = pusakaTooltipRect.gameObject;
+        pusakaTooltipGo.name = "PusakaTooltip";
+        Place(pusakaTooltipRect, 0f, 0f, 640f, 134f);
+
+        var v = card.gameObject.AddComponent<VerticalLayoutGroup>();
+        v.padding = new RectOffset(24, 24, 14, 14);
+        v.spacing = 4f;
+        v.childAlignment = TextAnchor.MiddleLeft;
+        v.childControlWidth = true;
+        v.childControlHeight = true;
+        v.childForceExpandWidth = true;
+        v.childForceExpandHeight = false;
+
+        pusakaTooltipTitle = MakeText(card.transform, "", 28, PaperInk, true);
+        pusakaTooltipTitle.alignment = TextAnchor.MiddleLeft;
+        pusakaTooltipTitle.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+
+        pusakaTooltipDesc = MakeText(card.transform, "", 25, PaperInkSoft, false);
+        pusakaTooltipDesc.alignment = TextAnchor.MiddleLeft;
+        pusakaTooltipDesc.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
+
+        pusakaTooltipGo.SetActive(false);
+    }
+
+    void BuildPusakaPickPanel()
+    {
+        pusakaPickPanel = MakeImage(safeRoot, square, new Color(0.16f, 0.10f, 0.06f, 0.76f)).gameObject;
+        pusakaPickPanel.name = "PusakaPickPanel";
+        Stretch(pusakaPickPanel.GetComponent<RectTransform>());
+
+        var board = MakePaperBox(pusakaPickPanel.transform, PaperBgCream, PaperBorder, 24f, 8f, -12f);
+        var boardRt = board.transform.parent.GetComponent<RectTransform>();
+        Place(boardRt, 0f, -18f, 956f, 1210f);
+
+        var ribbon = BuildPaperRibbon(board.transform, 0f, 592f, 670f, 114f, PaperCard, RibbonTailRed);
+        var ribbonTxt = MakeText(ribbon.body.transform, "PILIH PUSAKA", 54, PaperInk, true);
+        Stretch(ribbonTxt.rectTransform, 10f);
+
+        pusakaPickSubtitle = MakeText(board.transform, "Pilih 1 pusaka untuk Jek.", 29, PaperInkSoft, true);
+        Place(pusakaPickSubtitle.rectTransform, 0f, 476f, 868f, 76f);
+
+        var stack = new GameObject("PusakaCards", typeof(RectTransform));
+        stack.transform.SetParent(board.transform, false);
+        Place(stack.GetComponent<RectTransform>(), 0f, -14f, 868f, 834f);
+
+        var vlg = stack.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 24f;
+        vlg.childAlignment = TextAnchor.MiddleCenter;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = false;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+
+        for (int i = 0; i < Battle.MaxPusaka; i++)
+            BuildPusakaChoiceCard(stack.transform, i);
+
+        var footerBox = MakePaperBox(board.transform, PaperCardAlt, PaperBorder, 16f, 4f, -6f);
+        footerBox.raycastTarget = false;
+        Place(footerBox.transform.parent.GetComponent<RectTransform>(), 0f, -522f, 868f, 66f);
+        pusakaPickFooter = MakeText(footerBox.transform, "", 26, PaperInkSoft, true);
+        Stretch(pusakaPickFooter.rectTransform, 12f);
+
+        pusakaPickPanel.SetActive(false);
+    }
+
+    void BuildPusakaChoiceCard(Transform parent, int cardIdx)
+    {
+        var go = new GameObject("PusakaCard_" + cardIdx, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(868f, 250f);
+        var le = go.AddComponent<LayoutElement>();
+        le.preferredHeight = 250f;
+        le.minHeight = 236f;
+        pusakaCardRoots[cardIdx] = go;
+
+        var shadow = MakeSlicedPaper(go.transform, paperCardFlatSprite, PaperShadowStrong, 20f);
+        shadow.raycastTarget = false;
+        var sRt = shadow.rectTransform;
+        sRt.anchorMin = Vector2.zero;
+        sRt.anchorMax = Vector2.one;
+        sRt.offsetMin = new Vector2(6f, -9f);
+        sRt.offsetMax = new Vector2(6f, -9f);
+
+        var face = MakeSlicedPaper(go.transform, paperCardSprite, PaperCard, 20f);
+        face.name = "Face";
+        Stretch(face.rectTransform);
+
+        var btn = go.AddComponent<Button>();
+        btn.transition = Selectable.Transition.None;
+        btn.targetGraphic = face;
+        int captured = cardIdx;
+        btn.onClick.AddListener(() => OnPusakaCardChosen(captured));
+
+        var press = go.AddComponent<PaperButtonPress>();
+        press.faceRect = face.rectTransform;
+        press.shadowRect = sRt;
+        press.restShadowOffset = new Vector2(6f, -9f);
+        press.pressedFaceShift = new Vector2(3.5f, -5f);
+
+        var h = face.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.padding = new RectOffset(24, 24, 18, 18);
+        h.spacing = 22f;
+        h.childAlignment = TextAnchor.MiddleLeft;
+        h.childControlWidth = true;
+        h.childControlHeight = true;
+        h.childForceExpandWidth = false;
+        h.childForceExpandHeight = false;
+
+        // Left cardstock medallion for icon
+        var iconFrame = MakePaperBox(face.transform, PaperCardAlt, PaperBorder, 18f, 4f, -6f);
+        iconFrame.raycastTarget = false;
+        var ifLe = iconFrame.transform.parent.gameObject.AddComponent<LayoutElement>();
+        ifLe.preferredWidth = 156f;
+        ifLe.preferredHeight = 156f;
+
+        var iconImg = MakeImage(iconFrame.transform, kerisIconSprite, Color.white);
+        iconImg.raycastTarget = false;
+        iconImg.preserveAspect = true;
+        Place(iconImg.rectTransform, 0f, 0f, 118f, 118f);
+        pusakaCardIcons[cardIdx] = iconImg;
+
+        // Middle text stack (Name + Description)
+        var textCol = new GameObject("TextCol", typeof(RectTransform));
+        textCol.transform.SetParent(face.transform, false);
+        var tcLe = textCol.AddComponent<LayoutElement>();
+        tcLe.flexibleWidth = 1f;
+        tcLe.preferredHeight = 186f;
+
+        var tv = textCol.AddComponent<VerticalLayoutGroup>();
+        tv.spacing = 8f;
+        tv.childAlignment = TextAnchor.MiddleLeft;
+        tv.childControlWidth = true;
+        tv.childControlHeight = true;
+        tv.childForceExpandWidth = true;
+        tv.childForceExpandHeight = false;
+
+        var titleTxt = MakeText(textCol.transform, "", 38, PaperInk, true);
+        titleTxt.alignment = TextAnchor.MiddleLeft;
+        titleTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
+        pusakaCardTitles[cardIdx] = titleTxt;
+
+        var descTxt = MakeText(textCol.transform, "", 27, PaperInkSoft, false);
+        descTxt.alignment = TextAnchor.MiddleLeft;
+        descTxt.lineSpacing = 1.08f;
+        descTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 96f;
+        pusakaCardDescs[cardIdx] = descTxt;
+
+        // Right paper CTA pill ("PILIH")
+        var pill = MakePaperBox(face.transform, AttackBtnFill, AttackBtnBorder, 14f, 4f, -6f);
+        pill.raycastTarget = false;
+        var pillLe = pill.transform.parent.gameObject.AddComponent<LayoutElement>();
+        pillLe.preferredWidth = 128f;
+        pillLe.preferredHeight = 72f;
+        var pillTxt = MakeText(pill.transform, "PILIH", 28, PaperCard, true);
+        Stretch(pillTxt.rectTransform);
+    }
+
     void BuildPausePanel()
     {
         pausePanel = MakeImage(safeRoot, square, new Color(0.16f, 0.10f, 0.06f, 0.72f)).gameObject;
@@ -1815,7 +2459,7 @@ public class BattleGame : MonoBehaviour
         Place(title.rectTransform, 0f, 215f, 680f, 92f);
 
         MakePaperButton(card.transform, "Lanjut", 0f, 75f, 520f, 112f, AttackBtnFill, AttackBtnBorder, PaperCard, 44, () => TogglePause(false));
-        MakePaperButton(card.transform, "Ulang Stage", 0f, -65f, 520f, 112f, ShuffleBtnFill, ShuffleBtnBorder, PaperCard, 42, StartStage);
+        MakePaperButton(card.transform, "Ulang Run", 0f, -65f, 520f, 112f, ShuffleBtnFill, ShuffleBtnBorder, PaperCard, 42, StartNewRunOnMap);
         MakePaperButton(card.transform, "Ke Judul", 0f, -205f, 520f, 112f, DangerBtnFill, DangerBtnBorder, PaperCard, 42, ShowTitle);
     }
 
@@ -2255,42 +2899,147 @@ public class BattleGame : MonoBehaviour
     static Sprite MakeKerisPaperIcon(int n)
     {
         var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        Color blade = Hex(0xdde5ed), hilt = Hex(0xe2ae45), edge = PaperInk;
+        Color blade = Hex(0xdde5ed), bladeLit = Hex(0xf4f7fa), hilt = Hex(0xe2ae45), guard = Hex(0xc44c34), edge = PaperInk;
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
-                float u = x / (float)n, v = y / (float)n;
+                float u = x / (float)(n - 1), v = y / (float)(n - 1);
                 float diag = u - v, sum = u + v;
-                float wave = Mathf.Sin(sum * 16f) * 0.035f;
+                float wave = Mathf.Sin(sum * 16f) * 0.036f;
                 float bladeDist = Mathf.Abs(diag - wave);
-                float bladeHalf = Mathf.Lerp(0.085f, 0.018f, Mathf.Clamp01((sum - 0.5f) / 1.2f));
+                float bladeHalf = Mathf.Lerp(0.088f, 0.018f, Mathf.Clamp01((sum - 0.50f) / 1.24f));
                 Color c = Color.clear;
-                if (sum >= 0.48f && sum <= 1.72f)
+                if (sum >= 0.48f && sum <= 1.74f)
                 {
-                    if (bladeDist < bladeHalf) c = blade;
+                    if (bladeDist < bladeHalf) c = (diag - wave) < 0f ? bladeLit : blade;
                     else if (bladeDist < bladeHalf + 0.042f) c = edge;
                 }
-                float hx = Mathf.Abs(u - 0.24f) + Mathf.Abs(v - 0.24f);
-                if (hx < 0.13f) c = hilt;
-                else if (hx < 0.175f) c = edge;
+                // Cross-guard (ganja)
+                float gDist = Mathf.Abs(sum - 0.50f);
+                if (gDist < 0.055f && Mathf.Abs(diag) < 0.22f) c = guard;
+                else if (gDist < 0.090f && Mathf.Abs(diag) < 0.25f && c.a < 0.5f) c = edge;
+
+                // Carved golden hilt
+                float hx = Mathf.Abs(u - 0.21f) + Mathf.Abs(v - 0.21f);
+                if (hx < 0.125f) c = hilt;
+                else if (hx < 0.168f) c = edge;
                 tex.SetPixel(x, y, c);
             }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
     }
 
-    static Sprite MakeGongPaperIcon(int n)
+    // Cut-paper rolled lontar palm-leaf manuscript with red cord (Lontar Anti-Lowbat)
+    static Sprite MakeLontarPaperIcon(int n)
     {
         var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        Vector2 c = new Vector2(n * 0.5f, n * 0.5f);
-        float outer = n * 0.42f, boss = n * 0.15f;
+        Color leaf = Hex(0xebd8a7), leafLit = Hex(0xf7ebd0), leafShade = Hex(0xd4ba80), cord = Hex(0xc44c34), ink = Hex(0x7c5c3e), edge = PaperInk;
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
-                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c);
-                if (d > outer + 3.2f) { tex.SetPixel(x, y, Color.clear); continue; }
-                if (d > outer || Mathf.Abs(d - boss) < 2.2f) { tex.SetPixel(x, y, PaperInk); continue; }
-                tex.SetPixel(x, y, d < boss ? Hex(0xf2cb72) : Hex(0xdca642));
+                float u = x / (float)(n - 1), v = y / (float)(n - 1);
+                Color c = Color.clear;
+
+                // Slight diagonal tilt for lively papercraft feel
+                float ru = (u - 0.5f) * 0.94f + (v - 0.5f) * 0.34f + 0.5f;
+                float rv = -(u - 0.5f) * 0.34f + (v - 0.5f) * 0.94f + 0.5f;
+
+                // Main horizontal lontar strip (ru: 0.14..0.86, rv: 0.26..0.74)
+                bool inLeaf = ru >= 0.14f && ru <= 0.86f && rv >= 0.28f && rv <= 0.72f;
+                bool leafEdge = !inLeaf && ru >= 0.10f && ru <= 0.90f && rv >= 0.24f && rv <= 0.76f;
+
+                // Rolled scroll ends left & right
+                float lDist = Vector2.Distance(new Vector2(ru, rv), new Vector2(0.16f, 0.50f));
+                float rDist = Vector2.Distance(new Vector2(ru, rv), new Vector2(0.84f, 0.50f));
+                bool inRoll = lDist <= 0.16f || rDist <= 0.16f;
+                bool rollEdge = !inRoll && (lDist <= 0.20f || rDist <= 0.20f);
+
+                if (inLeaf)
+                {
+                    c = rv > 0.56f ? leafLit : (rv < 0.38f ? leafShade : leaf);
+                    // Faux aksara script lines
+                    bool scriptLine = ru > 0.28f && ru < 0.72f &&
+                                      ((Mathf.Abs(rv - 0.58f) < 0.022f && Mathf.Sin(ru * 46f) > -0.25f) ||
+                                       (Mathf.Abs(rv - 0.44f) < 0.022f && Mathf.Sin(ru * 38f + 1.4f) > -0.25f));
+                    if (scriptLine) c = ink;
+                }
+                else if (leafEdge) c = edge;
+
+                if (inRoll)
+                {
+                    c = (lDist < 0.065f || rDist < 0.065f) ? leafShade : leafLit;
+                    if (Mathf.Abs(lDist - 0.09f) < 0.022f || Mathf.Abs(rDist - 0.09f) < 0.022f) c = edge;
+                }
+                else if (rollEdge && c.a < 0.5f) c = edge;
+
+                // Red binding cord + small brass knot in the middle
+                if (inLeaf && Mathf.Abs(ru - 0.50f) < 0.045f) c = cord;
+                else if (inLeaf && Mathf.Abs(ru - 0.50f) < 0.072f) c = edge;
+                float knotD = Vector2.Distance(new Vector2(ru, rv), new Vector2(0.50f, 0.50f));
+                if (knotD < 0.075f) c = Hex(0xe5b449);
+                else if (knotD < 0.105f) c = edge;
+
+                tex.SetPixel(x, y, c);
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
+    }
+
+    // Cut-paper wooden spinning top with gold/red stripes (Gasing Turbo)
+    static Sprite MakeGasingPaperIcon(int n)
+    {
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        Color wood = Hex(0xc98845), woodLit = Hex(0xe2a864), gold = Hex(0xf2c24f), red = Hex(0xc44c34), pin = Hex(0x8e7c6c), edge = PaperInk;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)(n - 1), v = y / (float)(n - 1);
+                // Slight tilt for spinning energy
+                float ru = (u - 0.5f) * 0.96f - (v - 0.5f) * 0.24f + 0.5f;
+                float rv = (u - 0.5f) * 0.24f + (v - 0.5f) * 0.96f + 0.5f;
+
+                Color c = Color.clear;
+
+                // Top wooden stem (ru: 0.44..0.56, rv: 0.72..0.88)
+                bool inStem = Mathf.Abs(ru - 0.5f) <= 0.055f && rv >= 0.72f && rv <= 0.88f;
+                bool stemEdge = !inStem && Mathf.Abs(ru - 0.5f) <= 0.090f && rv >= 0.70f && rv <= 0.91f;
+
+                // Lower metal tip (rv: 0.10..0.28)
+                float pinHalf = Mathf.Lerp(0.015f, 0.075f, Mathf.Clamp01((rv - 0.10f) / 0.18f));
+                bool inPin = rv >= 0.10f && rv <= 0.29f && Mathf.Abs(ru - 0.5f) <= pinHalf;
+                bool pinEdge = !inPin && rv >= 0.07f && rv <= 0.30f && Mathf.Abs(ru - 0.5f) <= pinHalf + 0.036f;
+
+                // Round pear-shaped top body (rv: 0.26..0.75)
+                float bodyHalf = 0f;
+                if (rv >= 0.26f && rv <= 0.75f)
+                {
+                    float t = (rv - 0.26f) / 0.49f; // 0 bottom -> 1 top
+                    bodyHalf = Mathf.Sin(Mathf.Pow(t, 0.68f) * Mathf.PI) * 0.36f;
+                }
+                bool inBody = bodyHalf > 0.01f && Mathf.Abs(ru - 0.5f) <= bodyHalf;
+                bool bodyEdge = !inBody && rv >= 0.22f && rv <= 0.79f && Mathf.Abs(ru - 0.5f) <= bodyHalf + 0.040f && bodyHalf > 0.001f;
+
+                if (inPin) c = pin;
+                else if (pinEdge) c = edge;
+
+                if (inStem) c = ru < 0.5f ? woodLit : wood;
+                else if (stemEdge && c.a < 0.5f) c = edge;
+
+                if (inBody)
+                {
+                    if (rv > 0.53f && rv < 0.63f) c = red;
+                    else if (rv > 0.44f && rv <= 0.53f) c = gold;
+                    else c = ru < 0.48f ? woodLit : wood;
+                }
+                else if (bodyEdge && c.a < 0.5f) c = edge;
+
+                // Two crisp motion arcs beside the top
+                float dArcL = Mathf.Abs(Vector2.Distance(new Vector2(ru, rv), new Vector2(0.42f, 0.56f)) - 0.38f);
+                if (ru < 0.18f && rv > 0.44f && rv < 0.68f && dArcL < 0.022f && c.a < 0.5f) c = edge;
+                float dArcR = Mathf.Abs(Vector2.Distance(new Vector2(ru, rv), new Vector2(0.58f, 0.56f)) - 0.38f);
+                if (ru > 0.82f && rv > 0.44f && rv < 0.68f && dArcR < 0.022f && c.a < 0.5f) c = edge;
+
+                tex.SetPixel(x, y, c);
             }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);

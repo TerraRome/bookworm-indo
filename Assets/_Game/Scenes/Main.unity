@@ -204,6 +204,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 2ecf28b00b34f4742b2d57bcad68d857, type: 3}
   - {fileID: 21300000, guid: 08b29fa3851139649828e6a302f4cd79, type: 3}
   - {fileID: 21300000, guid: b42e7dc9a6ab74348aa5a2f3f69232cf, type: 3}
+  mapTileSprites:
+  - {fileID: 21300000, guid: aa2195db8184b9d44bca7bce845b73f5, type: 3}
+  - {fileID: 21300000, guid: 46f939af39fa4594e9435d1dbc7fd8ca, type: 3}
+  - {fileID: 21300000, guid: ad3f49e4e8e7b264ba92387061c124a9, type: 3}
 --- !u!4 &294328442
 Transform:
   m_ObjectHideFlags: 0

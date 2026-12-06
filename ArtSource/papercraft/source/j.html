@@ -1,0 +1,17 @@
+<!doctype html><html><head><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&display=block" rel="stylesheet"></head><body style="margin:0;background:#888">
+<script type="module">
+import { javaMap, phoneView } from './java_map.js';
+window.out = {}; const t0 = performance.now();
+const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); ok(c); }; i.onerror = () => no(src); i.src = src; });
+try {
+  await document.fonts.load('800 40px "Baloo 2"').catch(() => {});
+  const data = await (await fetch('peta_jawa_data.json')).json();
+  const chars = { tuyul: await load('../../tuyul_papercraft/cutouts/tuyul_01_standby.png'), genderuwo: await load('../../genderuwo_papercraft/cutouts/genderuwo_01_standby.png'), buto: await load('../../buto_papercraft/cutouts/buto_01_standby.png') };
+  const map = javaMap({ data, chars, current: 1 });
+  out.peta_jawa_lebar = map.toDataURL('image/png');
+  out.peta_jawa_hp_barat = phoneView(map, data, { x0: 260 }).toDataURL('image/png');
+  out.peta_jawa_dasar = javaMap({ data, bare: true }).toDataURL('image/png');
+  out.peta_jawa_hp_timur = phoneView(map, data, { x0: 3000 }).toDataURL('image/png');
+} catch (e) { console.log('ERR', e.stack || e); }
+window.done = performance.now() - t0;
+</script></body></html>

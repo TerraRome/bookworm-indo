@@ -5,6 +5,8 @@ using System.Collections.Generic;
 
 public enum TileKind { Normal, Fire, Heal }
 
+public enum PusakaId { KerisAksara, LontarAntiLowbat, GasingTurbo }
+
 public class Tile
 {
     public char Letter;
@@ -33,15 +35,35 @@ public class Battle
     static readonly int[] Values  = {  1,  2, 3,  2,  1, 4,  2,  3,  1, 4,  1,  2,  1,  1,  2,  2, 5,  1,  1,  1,  2, 5, 4, 5, 3, 5 };
     const string Vowels = "aeiou";
 
+    // Core balancing & pusaka tuning table (TASK-005). Keep all gameplay numbers here.
     public const int Size = 16;
-    public const int PlayerMaxHp = 100;
+    public const int BasePlayerMaxHp = 100;
     public const int MinWordLength = 3;
-    public const int IntermissionHeal = 20;
+    public const int IntermissionHeal = 25;
+    public const float FireMultiplier = 1.5f;
+    public const int HealTileAmount = 10;
+    public const int SmashMultiplier = 3;
+
+    public const int MaxPusaka = 3;
+    public const int KerisMinLength = 5;
+    public const float KerisDamageMultiplier = 1.25f;
+    public const int LontarMaxHpBonus = 20;
+    public const int GasingFreeShufflesPerBattle = 2;
+
+    static readonly (string Name, int Hp, int Attack, EnemyAction Ability, int Every)[] PilotEnemies =
+    {
+        ("Tuyul",     45, 4, EnemyAction.Steal,  2),
+        ("Genderuwo", 80, 6, EnemyAction.Lock,   3),
+        ("Buto",     130, 7, EnemyAction.Charge, 4),
+    };
 
     public readonly Tile[] Board = new Tile[Size];
     public readonly List<Enemy> Enemies;
+    public readonly List<PusakaId> Pusaka = new List<PusakaId>();
     public int EnemyIndex;
-    public int PlayerHp = PlayerMaxHp;
+    public int PlayerMaxHp = BasePlayerMaxHp;
+    public int PlayerHp = BasePlayerMaxHp;
+    public int FreeShufflesLeft;
     public string Log = "";
 
     public int WordsPlayed;
@@ -56,6 +78,7 @@ public class Battle
     public int LastEnemyDamage;
     public EnemyAction LastEnemyAction;
     public bool LastEnemyActed;
+    public bool LastShuffleWasFree;
     public string LastDefeatedEnemyName;
 
     readonly HashSet<string> dictionary;
@@ -69,12 +92,9 @@ public class Battle
     {
         this.dictionary = dictionary;
         rng = new Random(seed);
-        Enemies = new List<Enemy>
-        {
-            NewEnemy("Tuyul", 40, 5, EnemyAction.Steal, 3),
-            NewEnemy("Genderuwo", 70, 7, EnemyAction.Lock, 3),
-            NewEnemy("Buto", 110, 8, EnemyAction.Charge, 3),
-        };
+        Enemies = new List<Enemy>(PilotEnemies.Length);
+        foreach (var e in PilotEnemies)
+            Enemies.Add(NewEnemy(e.Name, e.Hp, e.Attack, e.Ability, e.Every));
         for (int i = 0; i < Size; i++) Board[i] = new Tile();
         for (int i = 0; i < Size; i++) Refill(i);
         EnsureVowels();
@@ -87,7 +107,66 @@ public class Battle
     public static int LetterValue(char c) => Values[c - 'a'];
 
     public static float LengthBonus(int len) =>
-        len <= 4 ? 1f + 0.25f * (len - 3) : 1.25f + 0.75f * (len - 4); // 3:1.0 4:1.25 5:2.0 6:2.75 7:3.5
+        len <= 4 ? 1f + 0.25f * (len - 3) : 2f + 0.5f * (len - 5); // 3:1.0 4:1.25 5:2.0 6:2.5 7:3.0 8:3.5
+
+    public static string PusakaName(PusakaId p) => p switch
+    {
+        PusakaId.KerisAksara => "Keris Aksara",
+        PusakaId.LontarAntiLowbat => "Lontar Anti-Lowbat",
+        PusakaId.GasingTurbo => "Gasing Turbo",
+        _ => p.ToString()
+    };
+
+    public static string PusakaDescription(PusakaId p) => p switch
+    {
+        PusakaId.KerisAksara => "Kata 5+ huruf makin tajam: damage +25%.",
+        PusakaId.LontarAntiLowbat => "HP maks +20. Baterai aman.",
+        PusakaId.GasingTurbo => "Kocok gratis 2x tiap pertarungan.",
+        _ => ""
+    };
+
+    public bool HasPusaka(PusakaId p) => Pusaka.Contains(p);
+
+    public bool AddPusaka(PusakaId p)
+    {
+        if (Pusaka.Count >= MaxPusaka || Pusaka.Contains(p)) return false;
+        Pusaka.Add(p);
+        if (p == PusakaId.LontarAntiLowbat)
+        {
+            PlayerMaxHp += LontarMaxHpBonus;
+            PlayerHp = Math.Min(PlayerMaxHp, PlayerHp + LontarMaxHpBonus);
+        }
+        else if (p == PusakaId.GasingTurbo)
+        {
+            FreeShufflesLeft = GasingFreeShufflesPerBattle;
+        }
+        return true;
+    }
+
+    public List<PusakaId> AvailablePusaka()
+    {
+        var list = new List<PusakaId>(MaxPusaka);
+        if (!Pusaka.Contains(PusakaId.KerisAksara)) list.Add(PusakaId.KerisAksara);
+        if (!Pusaka.Contains(PusakaId.LontarAntiLowbat)) list.Add(PusakaId.LontarAntiLowbat);
+        if (!Pusaka.Contains(PusakaId.GasingTurbo)) list.Add(PusakaId.GasingTurbo);
+        return list;
+    }
+
+    public void ResetPerBattlePusaka()
+    {
+        FreeShufflesLeft = HasPusaka(PusakaId.GasingTurbo) ? GasingFreeShufflesPerBattle : 0;
+    }
+
+    // Called when starting the next pilot battle from the map screen (keeps HP, pusaka, and run stats).
+    public void PrepareForBattle()
+    {
+        if (Won || Lost) return;
+        ClearLastTurn();
+        for (int i = 0; i < Size; i++) Refill(i);
+        EnsureVowels();
+        ResetPerBattlePusaka();
+        Log = "";
+    }
 
     public string WordOf(IList<int> picks)
     {
@@ -121,7 +200,8 @@ public class Battle
     public int Damage(IList<int> picks)
     {
         float dmg = BaseLetterSum(picks) * LengthBonus(picks.Count);
-        if (HasFireTile(picks)) dmg *= 1.5f;
+        if (HasFireTile(picks)) dmg *= FireMultiplier;
+        if (HasPusaka(PusakaId.KerisAksara) && picks.Count >= KerisMinLength) dmg *= KerisDamageMultiplier;
         return (int)Math.Round(dmg);
     }
 
@@ -132,6 +212,7 @@ public class Battle
         LastIntermissionHeal = 0;
         LastEnemyDamage = 0;
         LastEnemyActed = false;
+        LastShuffleWasFree = false;
         LastDefeatedEnemyName = null;
     }
 
@@ -148,7 +229,7 @@ public class Battle
         var enemy = Current;
         int dmg = Damage(picks);
         int heal = 0;
-        foreach (var i in picks) if (Board[i].Kind == TileKind.Heal) heal += 10;
+        foreach (var i in picks) if (Board[i].Kind == TileKind.Heal) heal += HealTileAmount;
         int hpBefore = PlayerHp;
         PlayerHp = Math.Min(PlayerMaxHp, PlayerHp + heal);
         LastPlayerHeal = PlayerHp - hpBefore;
@@ -182,6 +263,7 @@ public class Battle
                 PlayerHp = Math.Min(PlayerMaxHp, PlayerHp + IntermissionHeal);
                 LastIntermissionHeal = PlayerHp - preHeal;
                 if (LastIntermissionHeal > 0) Log += $" (+{LastIntermissionHeal} HP)";
+                ResetPerBattlePusaka();
                 PlanNext(Current);
             }
             return true;
@@ -190,15 +272,23 @@ public class Battle
         return true;
     }
 
-    // Reroll every usable tile; costs the turn.
+    // Reroll every usable tile; costs the turn unless Gasing Turbo free shuffle is available.
     public void Shuffle()
     {
         if (Won || Lost) return;
         ClearLastTurn();
-        Turns++;
+        bool free = FreeShufflesLeft > 0;
+        if (free) FreeShufflesLeft--;
+        LastShuffleWasFree = free;
+        if (!free) Turns++;
         RefillEmpty();
         for (int i = 0; i < Size; i++) if (!Board[i].Locked) Refill(i);
         EnsureVowels();
+        if (free)
+        {
+            Log = $"Papan dikocok gratis! (Gasing Turbo: sisa {FreeShufflesLeft})";
+            return;
+        }
         Log = "Papan diacak.";
         EnemyTurn();
     }
@@ -211,20 +301,20 @@ public class Battle
         switch (e.Next)
         {
             case EnemyAction.Attack: Hit(e.Attack, $"{e.Name} menyerang"); break;
-            case EnemyAction.Smash: Hit(e.Attack * 3, $"{e.Name} menghantam keras"); break;
-            case EnemyAction.Charge: Log += $" {e.Name} mengumpulkan tenaga!"; break;
+            case EnemyAction.Smash: Hit(e.Attack * SmashMultiplier, $"{e.Name} pakai Full Smash"); break;
+            case EnemyAction.Charge: Log += $" {e.Name} siap-siap Full Smash..."; break;
             case EnemyAction.Steal:
             {
                 var free = Usable();
                 if (free.Count > 0) { var t = Board[free[rng.Next(free.Count)]]; t.Empty = true; t.Kind = TileKind.Normal; }
-                Log += $" {e.Name} mencuri satu huruf!";
+                Log += $" {e.Name} pakai Nyolong Dikit!";
                 break;
             }
             case EnemyAction.Lock:
             {
                 var free = Usable();
                 for (int n = 0; n < 2 && free.Count > 0; n++) { int k = rng.Next(free.Count); Board[free[k]].Locked = true; free.RemoveAt(k); }
-                Log += $" {e.Name} mengunci 2 ubin! (kata 5+ huruf membukanya)";
+                Log += $" {e.Name} pakai Ghosting! 2 ubin dikunci (kata 5+ huruf membukanya).";
                 break;
             }
         }
