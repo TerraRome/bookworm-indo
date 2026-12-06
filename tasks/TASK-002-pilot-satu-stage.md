@@ -2,7 +2,10 @@
 
 - **Untuk:** Gemini (Antigravity)
 - **Dari:** Claude, atas permintaan Terra, 2026-12-05
-- **Status:** belum dikerjakan
+- **Status:** SELESAI oleh Gemini 2026-12-05 (lihat Log kerja `AGENTS.md`).
+
+> **Catatan 2026-12-06:** gaya art diganti ke **papercraft** (lihat `AGENTS.md`). Isi task ini tentang gaya vektor toon, `TuyulAI.prefab` dan `TuyulRig` sudah **usang** untuk visual. Susunan layar, alur, dan animasinya tetap berlaku. Pekerjaan visual baru ada di `TASK-003-karakter-kertas.md` dan `TASK-004-pasang-kertas-unity.md`.
+
 - **Baca dulu:** `AGENTS.md` (aturan kerja, gaya art, batasan teknis) dan `tasks/TASK-001-layar-battle-toon.md`. Jangan ubah desain game.
 - **Acuan:** dokumen desain https://claude.ai/artifact/3kn7HeiBEdNFWNzxXsGp9U, layar (judul, battle, menang, kalah) https://claude.ai/artifact/CUVxjwW8HE5oGua4BeWTK8
 

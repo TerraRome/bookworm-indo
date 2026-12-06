@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;background:#888">
+<script type="module">
+import { compose } from './tuyul.js';
+import { buildButo, PALETTES } from './buto.js';
+window.out = {}; const t0 = performance.now();
+try {
+const rig = buildButo(PALETTES.B, { ppu: 70 });
+const comp = compose(rig, { head: 3 }, [{ prop: 'club', parent: 'arm_R', at: [4.6, 3.4], rot: -18, top: true }]);
+out.buto = comp.canvas.toDataURL('image/png');
+} catch (e) { console.log('ERR', e.stack); }
+window.done = performance.now() - t0;
+</script></body></html>

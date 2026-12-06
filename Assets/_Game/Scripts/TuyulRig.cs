@@ -59,8 +59,8 @@ public class TuyulRig : MonoBehaviour
         head.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 2f) * 4f);
         earL.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 5f) * 8f);
         earR.localRotation = Quaternion.Euler(0, 0, -Mathf.Sin(t * 5f + 0.6f) * 8f);
-        armL.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 4f) * 10f);
-        armR.localRotation = Quaternion.Euler(0, 0, -Mathf.Sin(t * 4f) * 10f);
+        if (armL) armL.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(t * 4f) * 10f); // TuyulAI has no arms: hands hug the tile on the body
+        if (armR) armR.localRotation = Quaternion.Euler(0, 0, -Mathf.Sin(t * 4f) * 10f);
 
         // blink
         if (blinkT < 0f && Time.time >= nextBlink) blinkT = 0f;

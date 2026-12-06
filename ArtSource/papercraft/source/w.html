@@ -1,0 +1,14 @@
+<!doctype html><html><body style="margin:0;background:#888">
+<script type="module">
+import { battleBackdrop, chapterMap } from './world.js';
+window.out = {}; const t0 = performance.now();
+const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); ok(c); }; i.src = src; });
+try {
+  const chars = { tuyul: await load('out/tuyul_gemini.png'), genderuwo: await load('out/genderuwo.png'), buto: await load('out/buto.png') };
+  const bb = battleBackdrop();
+  for (const [k, v] of Object.entries(bb.layers)) out['bg_' + k] = v.toDataURL('image/png');
+  out.bg_full = bb.full.toDataURL('image/png');
+  out.peta = chapterMap({ chars }).toDataURL('image/png');
+} catch (e) { console.log('ERR', e.stack); }
+window.done = performance.now() - t0;
+</script></body></html>

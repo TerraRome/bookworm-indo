@@ -2,7 +2,10 @@
 
 - **Untuk:** Gemini (Antigravity)
 - **Dari:** Claude, atas permintaan Terra, 2026-12-05
-- **Status:** belum dikerjakan
+- **Status:** SELESAI oleh Gemini 2026-12-05 (lihat Log kerja `AGENTS.md`).
+
+> **Catatan 2026-12-06:** gaya art diganti ke **papercraft** (lihat `AGENTS.md`). Isi task ini tentang gaya vektor toon, `TuyulAI.prefab` dan `TuyulRig` sudah **usang** untuk visual. Susunan layar, alur, dan animasinya tetap berlaku. Pekerjaan visual baru ada di `TASK-003-karakter-kertas.md` dan `TASK-004-pasang-kertas-unity.md`.
+
 - **Baca dulu:** `AGENTS.md` (aturan kerja, gaya art, batasan teknis). Jangan ubah desain game.
 
 ## Tujuan
@@ -37,7 +40,7 @@ Latar keseluruhan: gradasi `#1b3a58` ke `#0f2238`. Panel: `#24496b`, sudut 16, b
 Durasi pendek (0,2 sampai 0,5 detik per efek) dan easing memantul. Jangan sampai pemain menunggu lebih dari sekitar 1,5 detik per giliran.
 
 ## Karakter
-- **Musuh:** pakai `Prefabs/Tuyul.prefab` + `TuyulRig` (panggil `Hit()` saat kena, `Attack()` saat menyerang). Selesaikan masalah Canvas ScreenSpaceOverlay yang menutupi sprite dunia, misalnya dengan Canvas Screen Space - Camera dan sorting yang benar, atau RenderTexture di `RawImage`. Jelaskan pilihanmu di Log kerja.
+- **Musuh (diperbarui 2026-12-05):** pakai `Prefabs/TuyulAI.prefab` (tuyul baru hasil Krita AI, dibuat lewat menu Game Word Block > Buat Prefab Tuyul AI dari `Art/TuyulAI/tuyul.psb`) + `TuyulRig`. Jangan pakai `Prefabs/Tuyul.prefab` lama (panggil `Hit()` saat kena, `Attack()` saat menyerang). Selesaikan masalah Canvas ScreenSpaceOverlay yang menutupi sprite dunia, misalnya dengan Canvas Screen Space - Camera dan sorting yang benar, atau RenderTexture di `RawImage`. Jelaskan pilihanmu di Log kerja.
 - **Pahlawan:** belum ada art-nya. Buat bagian-bagian PNG dengan gaya yang sama seperti tuyul (lihat SVG pahlawan di mockup: udeng merah, baju putih, sarung hijau, keris), lalu rig sederhana seperti `TuyulRig` (`HeroRig`: idle, `Lunge()`, `Hurt()`). Simpan di `Art/Hero/` sebagai blob git biasa (bukan LFS). Kalau ini terlalu besar untuk satu sesi, pakai dulu gambar placeholder yang rapi, lalu catat sisanya di Log kerja.
 - Genderuwo dan Buto **tidak** termasuk task ini. Musuh ke-2 dan ke-3 boleh tetap memakai tuyul dengan warna lain.
 
