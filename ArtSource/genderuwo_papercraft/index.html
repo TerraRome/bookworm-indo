@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Genderuwo Papercraft — 5 Gaya Aset</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #c8d4dc; font-family: "Segoe UI", system-ui, sans-serif; color: #2f221b; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    #status { margin: 0 0 18px; font-size: 14px; color: #4f4137; }
+    .grid { display: grid; grid-template-columns: repeat(5, minmax(180px, 1fr)); gap: 16px; }
+    .card { background: rgba(250, 245, 234, 0.55); border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 4px 12px rgba(45, 28, 16, 0.12); }
+    .card canvas { width: 100%; height: auto; display: block; filter: drop-shadow(6px 8px 8px rgba(48, 28, 16, 0.25)); }
+    .title { font-weight: 700; margin-top: 8px; font-size: 15px; }
+    .sub { font-size: 12px; color: #5b4d42; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>Genderuwo Papercraft — 5 Gaya Aset (paperkit-2d.js)</h1>
+  <p id="status">Merender 5 pose papercraft...</p>
+  <div class="grid" id="grid"></div>
+
+  <script type="module">
+    import { POSES, renderGenderuwoPose, renderContactSheet } from './genderuwo_papercraft.js';
+
+    const status = document.getElementById('status');
+    const grid = document.getElementById('grid');
+    const params = new URLSearchParams(location.search);
+    const shouldExport = params.get('export') === '1';
+
+    async function run() {
+      const rendered = [];
+      for (let i = 0; i < POSES.length; i++) {
+        const pose = POSES[i];
+        const { canvas } = renderGenderuwoPose(pose.id, { outSize: 1024, seed: 201 + i * 19 });
+        rendered.push({ pose, canvas });
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.appendChild(canvas);
+        const t = document.createElement('div'); t.className = 'title'; t.textContent = pose.title; card.appendChild(t);
+        const s = document.createElement('div'); s.className = 'sub'; s.textContent = pose.sub; card.appendChild(s);
+        grid.appendChild(card);
+      }
+
+      const sheet = renderContactSheet(rendered);
+
+      if (shouldExport) {
+        status.textContent = 'Menyimpan 5 PNG transparan + lembar pratinjau...';
+        for (const { pose, canvas } of rendered) {
+          await fetch('/save/cutouts/' + pose.file, { method: 'POST', body: canvas.toDataURL('image/png') });
+        }
+        await fetch('/save/genderuwo_papercraft_sheet.png', { method: 'POST', body: sheet.toDataURL('image/png') });
+        await fetch('/done', { method: 'POST' });
+        status.textContent = 'EXPORT_COMPLETE';
+        document.title = 'EXPORT_COMPLETE';
+      } else {
+        status.textContent = 'Selesai: 5 aset papercraft Genderuwo (1024x1024 PNG transparan).';
+      }
+    }
+
+    run().catch((err) => {
+      console.error(err);
+      status.textContent = 'ERROR: ' + err.message;
+      if (shouldExport) fetch('/error', { method: 'POST', body: String(err.stack || err) });
+    });
+  </script>
+</body>
+</html>
