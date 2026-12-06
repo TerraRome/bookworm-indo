@@ -1,0 +1,2 @@
+# small art kept as plain git blobs (LFS host unreachable from the cloud session)
+*.png -filter -diff -merge binary

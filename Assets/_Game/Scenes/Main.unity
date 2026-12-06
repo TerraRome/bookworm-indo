@@ -194,7 +194,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b93493b66dc490459162a0fe4a6a4c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleGame
-  enemyPrefab: {fileID: 8596918974308651252, guid: 5283cb5d2b23df240b335ab40ff57101, type: 3}
+  heroPaperPrefab: {fileID: 4801184927702038989, guid: b51e607cf2729ba4c818fbec0f326e65, type: 3}
+  tuyulPaperPrefab: {fileID: 6937505773748979179, guid: 5252d6bb6316f5a4a873094db66435d8, type: 3}
+  genderuwoPaperPrefab: {fileID: 430407154771832167, guid: dd70c52ee7e80bf4eb02116bf1ba3580, type: 3}
+  butoPaperPrefab: {fileID: 1290015015125152158, guid: a906c90159c2c844cb2f99ef400733d3, type: 3}
+  arenaLayerSprites:
+  - {fileID: 21300000, guid: 84ace26bff5ea1e438539c3c14c9fc6f, type: 3}
+  - {fileID: 21300000, guid: 282017020360a4c4987aeb4711a99164, type: 3}
+  - {fileID: 21300000, guid: 2ecf28b00b34f4742b2d57bcad68d857, type: 3}
+  - {fileID: 21300000, guid: 08b29fa3851139649828e6a302f4cd79, type: 3}
+  - {fileID: 21300000, guid: b42e7dc9a6ab74348aa5a2f3f69232cf, type: 3}
 --- !u!4 &294328442
 Transform:
   m_ObjectHideFlags: 0

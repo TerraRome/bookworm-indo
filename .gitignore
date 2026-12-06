@@ -31,3 +31,6 @@
 *.aab
 *.unitypackage
 crashlytics-build.properties
+
+# Temporary headless browser profiles for art export
+.edge-tmp*/

@@ -7,57 +7,63 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 #endif
 
-// Pilot stage flow (Title -> 3 battles -> Win/Lose) with 2D vector toon UI built from code.
+// Layar judul, battle, menang, kalah, dan jeda bergaya PAPERCRAFT (TASK-004).
+// Karakter memakai PaperPuppet uGUI (ganti 5 pose + bayangan kertas) langsung di dalam Canvas
+// agar Layer 5 (pohon depan) berada di depan karakter dan hemat performa di Android murah.
 public class BattleGame : MonoBehaviour
 {
     const string PrefBestDamage = "GWB_BestDamage";
     const string PrefBestWinTurns = "GWB_BestWinTurns";
-    const string TuyulPrefabAssetPath = "Assets/_Game/Prefabs/Tuyul.prefab";
 
-    // Palette locked to style board (2D vector toon, outline #2a1d3a).
-    static readonly Color BgTop = Hex(0x1b3a58);
-    static readonly Color BgBottom = Hex(0x0f2238);
-    static readonly Color NightTop = Hex(0x28204a);
-    static readonly Color NightBottom = Hex(0x131026);
-    static readonly Color TopBarBg = Hex(0x10263d);
-    static readonly Color BarTrack = Hex(0x06121f);
-    static readonly Color PanelBg = Hex(0x24496b);
-    static readonly Color PanelDark = Hex(0x16314c);
-    static readonly Color PanelShadow = Hex(0x0c1f33);
-    static readonly Color OutlineDark = Hex(0x2a1d3a);
-    static readonly Color Gold = Hex(0xffc94a);
-    static readonly Color BannerYellow = Hex(0xffcf4a);
-    static readonly Color DamageYellow = Hex(0xffe14a);
-    static readonly Color DamageOutline = Hex(0x7a1a1a);
-    static readonly Color FormulaBlue = Hex(0xa9d4ff);
-    static readonly Color HeroHpText = Hex(0x8af0a0);
-    static readonly Color HeroHpFill = Hex(0x52d46e);
-    static readonly Color EnemyHpText = Hex(0xff9a9a);
-    static readonly Color EnemyHpFill = Hex(0xef5b5b);
-    static readonly Color TileCream = Hex(0xfff4d8);
-    static readonly Color TileShadow = Hex(0xb8874a);
-    static readonly Color TilePicked = Hex(0xffe066);
-    static readonly Color TileFireShadow = Hex(0xb8401a);
-    static readonly Color TileHealShadow = Hex(0x28853e);
-    static readonly Color TileLocked = Hex(0x4c5d72);
-    static readonly Color TileLockedShadow = Hex(0x263140);
-    static readonly Color Ink = Hex(0x3a2414);
-    static readonly Color ValueInk = Hex(0x8a5a2a);
-    static readonly Color ShuffleBtn = Hex(0x8c5bd6);
-    static readonly Color ShuffleShadow = Hex(0x3e2276);
-    static readonly Color AttackBtn = Hex(0x49c964);
-    static readonly Color AttackShadow = Hex(0x1a6a2c);
-    static readonly Color DangerBtn = Hex(0xc84343);
-    static readonly Color DangerShadow = Hex(0x6e1e1e);
-    static readonly Color SkyTop = Hex(0x5fb8f0);
-    static readonly Color SkyMid = Hex(0xb8e4ff);
-    static readonly Color SkyBottom = Hex(0xffe2b4);
+    // Palet resmi papercraft (AGENTS.md + TASK-004): kertas krem hangat, tepi coklat, bayangan #5a3a1e 35%.
+    static readonly Color PaperBgCream = Hex(0xefe6d4);
+    static readonly Color PaperCard = Hex(0xf4ecdc);
+    static readonly Color PaperCardAlt = Hex(0xebe0ca);
+    static readonly Color PaperTile = Hex(0xf8f1e2);
+    static readonly Color PaperTilePicked = Hex(0xf4d67c);
+    static readonly Color PaperTileFire = Hex(0xe56b38);
+    static readonly Color PaperTileHeal = Hex(0x82b562);
+    static readonly Color PaperTileLocked = Hex(0x9d907e);
+    static readonly Color PaperBorder = Hex(0x6a4524);
+    static readonly Color PaperInk = Hex(0x3a2414);
+    static readonly Color PaperInkSoft = Hex(0x6c5038);
+    static readonly Color PaperShadow = new Color(90f / 255f, 58f / 255f, 30f / 255f, 0.35f);
+    static readonly Color PaperShadowStrong = new Color(74f / 255f, 44f / 255f, 20f / 255f, 0.42f);
+    static readonly Color RibbonTailRed = Hex(0xc44c34);
+    static readonly Color RibbonTailNight = Hex(0x6f4b78);
+    static readonly Color HpTrackDark = Hex(0x5a432f);
+    static readonly Color HeroHpFill = Hex(0x7fb05a);
+    static readonly Color HeroHpText = Hex(0x3b6b28);
+    static readonly Color EnemyHpFill = Hex(0xc4473a);
+    static readonly Color EnemyHpText = Hex(0x9e3127);
+    static readonly Color TelegraphWarn = Hex(0xb45318);
+    static readonly Color TelegraphDangerBg = Hex(0xf2d4cc);
+    static readonly Color GoldPaper = Hex(0xe5b449);
+    static readonly Color DamageYellow = Hex(0xffdf68);
+    static readonly Color DamageOutline = Hex(0x6e2418);
+    static readonly Color AttackBtnFill = Hex(0x6ea34e);
+    static readonly Color AttackBtnBorder = Hex(0x3f6429);
+    static readonly Color ShuffleBtnFill = Hex(0x8864a8);
+    static readonly Color ShuffleBtnBorder = Hex(0x4f3668);
+    static readonly Color MenuBtnFill = Hex(0xe8dcc4);
+    static readonly Color DangerBtnFill = Hex(0xc4473a);
+    static readonly Color DangerBtnBorder = Hex(0x75231b);
+    static readonly Color NightBgPaper = Hex(0x3d4258);
+    static readonly Color NightArenaTint = Hex(0x687298);
+    static readonly Color NightTextCream = Hex(0xf4ecdc);
+    static readonly Color NightSubCream = Hex(0xd6cde2);
 
-    static readonly Color[] EnemyTints = { Color.white, Hex(0x9b7bc4), Hex(0xe67c66) };
-    static readonly float[] EnemyScales = { 1.0f, 1.18f, 1.32f };
     static readonly string[] EnemyAttackNames = { "Cakar", "Pukul", "Hantam" };
+    static readonly float[] ParallaxLayerPx = { 0f, 2f, 4f, 6f, 10f };
 
-    [SerializeField] GameObject enemyPrefab;
+    [Header("Paper Character Prefabs (wired by PaperAssetBuilder)")]
+    [SerializeField] GameObject heroPaperPrefab;
+    [SerializeField] GameObject tuyulPaperPrefab;
+    [SerializeField] GameObject genderuwoPaperPrefab;
+    [SerializeField] GameObject butoPaperPrefab;
+
+    [Header("Battle Arena 5 Paper Layers (bg_1_langit .. bg_5_depan)")]
+    [SerializeField] Sprite[] arenaLayerSprites = new Sprite[5];
 
     HashSet<string> dictionary;
     Battle battle;
@@ -66,40 +72,53 @@ public class BattleGame : MonoBehaviour
     int screenState; // 0 = Title, 1 = Battle, 2 = Result
 
     Font fontBold, fontRegular;
-    Sprite circle, square, rounded, roundedGrad, bgGradSprite, nightGradSprite, skyGradSprite, titleSkySprite;
-    Sprite tileFireSprite, tileHealSprite, mtnSprite, treeCrownSprite, starSprite, moonSprite, sunburstSprite, pathSprite;
+    Texture2D paperTileTex;
+    Sprite square, circle, paperCardSprite, paperCardFlatSprite, paperBarSprite;
+    Sprite ribbonTailLeftSprite, ribbonTailRightSprite;
+    Sprite fireFlameSprite, healLeafSprite, padlockIconSprite, kerisIconSprite, gongIconSprite, dashedSlotSprite;
+    Sprite starPaperSprite, moonPaperSprite;
 
-    RectTransform safeRoot, arenaRect, heroRoot, heroBody, titleHeroBody, enemySlot, reactionBubble, bannerRect, wordRowRect;
+    RectTransform safeRoot, arenaRect, arenaCharsLayer, arenaFxLayer;
+    RectTransform heroAnchor, enemyAnchor, reactionBubble, bannerRect, wordRowRect;
+    readonly RectTransform[] battleBgLayers = new RectTransform[5];
+    readonly RectTransform[] titleBgLayers = new RectTransform[5];
+    readonly Image[] resultBgLayers = new Image[5];
+    readonly RectTransform[] resultBgLayerRts = new RectTransform[5];
+
     GameObject titlePanel, battlePanel, resultPanel, pausePanel;
     GameObject winVisuals, loseVisuals, loseTipsBox;
-    Image resultBackdrop, playerBarFill, enemyBarFill, flashOverlay, intentPanelBg;
+    RawImage fullPaperBg, resultPaperBg;
+    Image playerBarFill, enemyBarFill, flashOverlay, intentPanelBg;
+    Image resultRibbonBody, resultRibbonTailL, resultRibbonTailR;
     Text playerHpLabel, stageLabel, enemyHpLabel, intentNameText, intentAtkText, intentTelegraphText;
     Text wordDisplayText, formulaText, damagePreviewText, logText, reactionText, bannerText;
     Text titleRecordText, resultTitleText, resultSubText, resultStatsLeft, resultStatsRight, resultRecordText, resultRetryLabel, loseTipText;
     Button undoButton, attackButton, shuffleButton;
     CanvasGroup attackGroup;
 
+    // Live PaperPuppets (Title, Battle, Result)
+    PaperPuppet titleHeroPuppet, titleTuyulPuppet;
+    PaperPuppet heroPuppet;
+    PaperPuppet activeEnemyPuppet;
+    readonly PaperPuppet[] enemyPuppets = new PaperPuppet[3];
+    PaperPuppet resultHeroPuppet;
+
+    // 4x4 Paper Letter Tiles
     readonly Button[] tiles = new Button[Battle.Size];
     readonly Image[] tileFaces = new Image[Battle.Size];
-    readonly Image[] tileDepths = new Image[Battle.Size];
+    readonly Image[] tileShadows = new Image[Battle.Size];
+    readonly Image[] tileSpecialIcons = new Image[Battle.Size];
     readonly Text[] tileLetters = new Text[Battle.Size];
     readonly Text[] tileValues = new Text[Battle.Size];
     readonly Text[] tileBadges = new Text[Battle.Size];
     readonly CanvasGroup[] tileGroups = new CanvasGroup[Battle.Size];
     readonly Vector2[] tileHomePos = new Vector2[Battle.Size];
 
-    // Off-screen RenderTexture studio for Tuyul.prefab so 2D cutout sprites integrate cleanly into uGUI.
-    Camera enemyCam;
-    RenderTexture enemyRt;
-    GameObject enemyStageRoot;
-    TuyulRig enemyRig;
-    RectTransform enemyFallbackBody;
-
     float playerFill = 1f, enemyFill = 1f;
-    float heroLungeT = -1f, heroHurtT = -1f;
-    Vector2 heroBasePos;
+    float parallaxValue, parallaxTarget;
     Rect lastSafeArea;
     Vector2Int lastScreenSize;
+    float lastArenaWidth = -1f, lastTitleWidth = -1f, lastResultWidth = -1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -112,20 +131,33 @@ public class BattleGame : MonoBehaviour
     {
         LoadDictionaryOnce();
         SelfCheck();
-        BuildAssets();
-        BuildEnemyStudio();
+        EnsurePaperAssetsLoaded();
+        BuildProceduralPaperAssets();
         BuildUi();
         ShowTitle();
     }
 
-    void OnDestroy()
+    void EnsurePaperAssetsLoaded()
     {
-        if (enemyRt != null)
+#if UNITY_EDITOR
+        if (heroPaperPrefab == null)
+            heroPaperPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Paper/Hero.prefab");
+        if (tuyulPaperPrefab == null)
+            tuyulPaperPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Paper/Tuyul.prefab");
+        if (genderuwoPaperPrefab == null)
+            genderuwoPaperPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Paper/Genderuwo.prefab");
+        if (butoPaperPrefab == null)
+            butoPaperPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Paper/Buto.prefab");
+
+        if (arenaLayerSprites == null || arenaLayerSprites.Length < 5)
+            arenaLayerSprites = new Sprite[5];
+        string[] names = { "bg_1_langit.png", "bg_2_gunung.png", "bg_3_bukit.png", "bg_4_tanah.png", "bg_5_depan.png" };
+        for (int i = 0; i < 5; i++)
         {
-            enemyRt.Release();
-            Destroy(enemyRt);
+            if (arenaLayerSprites[i] == null)
+                arenaLayerSprites[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Game/Art/Paper/Arena/" + names[i]);
         }
-        if (enemyStageRoot != null) Destroy(enemyStageRoot);
+#endif
     }
 
     void LoadDictionaryOnce()
@@ -175,9 +207,10 @@ public class BattleGame : MonoBehaviour
         battlePanel.SetActive(false);
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
-        if (enemyCam != null) enemyCam.enabled = true;
-        ApplyEnemyAppearance(0);
+        if (titleHeroPuppet != null) titleHeroPuppet.ResetToStandby();
+        if (titleTuyulPuppet != null) titleTuyulPuppet.ResetToStandby();
         UpdateTitleRecord();
+        LayoutArenaLayers(titleBgLayers, titlePanel.GetComponent<RectTransform>(), ref lastTitleWidth, 1.0f);
     }
 
     public void StartStage()
@@ -189,16 +222,18 @@ public class BattleGame : MonoBehaviour
         battlePanel.SetActive(true);
         resultPanel.SetActive(false);
         pausePanel.SetActive(false);
-        if (enemyCam != null) enemyCam.enabled = true;
 
         battle = new Battle(dictionary, System.Environment.TickCount);
         picks.Clear();
         playerFill = 1f;
         enemyFill = 1f;
+        parallaxValue = 0f;
+        parallaxTarget = 0f;
         bannerRect.gameObject.SetActive(false);
         reactionBubble.gameObject.SetActive(false);
 
-        ApplyEnemyAppearance(0);
+        if (heroPuppet != null) heroPuppet.ResetToStandby();
+        ActivateEnemyPuppet(0);
         RefreshBattleUi();
         for (int i = 0; i < Battle.Size; i++)
             StartCoroutine(DropBounceTile(i, i * 0.018f));
@@ -209,35 +244,52 @@ public class BattleGame : MonoBehaviour
         screenState = 2;
         busy = false;
         pausePanel.SetActive(false);
-        if (enemyCam != null) enemyCam.enabled = false;
 
         bool newRecord = SaveRecords(won);
         resultPanel.SetActive(true);
         winVisuals.SetActive(won);
         loseVisuals.SetActive(!won);
         loseTipsBox.SetActive(!won);
-        resultBackdrop.sprite = won ? bgGradSprite : nightGradSprite;
-        resultBackdrop.color = Color.white;
+
+        resultPaperBg.color = won ? PaperBgCream : NightBgPaper;
+        Color layerTint = won ? Color.white : NightArenaTint;
+        for (int i = 0; i < resultBgLayers.Length; i++)
+            if (resultBgLayers[i] != null) resultBgLayers[i].color = layerTint;
+
+        resultRibbonBody.color = won ? PaperCard : Hex(0x514764);
+        resultRibbonTailL.color = won ? RibbonTailRed : RibbonTailNight;
+        resultRibbonTailR.color = won ? RibbonTailRed : RibbonTailNight;
+
+        if (resultHeroPuppet != null)
+        {
+            resultHeroPuppet.ResetToStandby();
+            if (won) resultHeroPuppet.Special(true);
+            else resultHeroPuppet.Defeat(true);
+        }
 
         if (won)
         {
             resultTitleText.text = "MENANG!";
-            resultTitleText.color = OutlineDark;
+            resultTitleText.color = PaperInk;
             resultSubText.text = "Bab 1 Jawa selesai! Semua makhluk folklor takluk.";
-            resultSubText.rectTransform.anchoredPosition = new Vector2(0f, 345f);
+            resultSubText.color = PaperInk;
+            resultSubText.rectTransform.anchoredPosition = new Vector2(0f, 118f);
             resultRetryLabel.text = "Main lagi";
+            resultRecordText.color = PaperInk;
         }
         else
         {
             string enemyName = battle.Current != null ? battle.Current.Name : "Musuh";
             int stageNum = Mathf.Min(battle.EnemyIndex + 1, battle.Enemies.Count);
             resultTitleText.text = "Yah, kalah...";
-            resultTitleText.color = EnemyHpText;
+            resultTitleText.color = NightTextCream;
             int remHp = battle.Current != null ? Mathf.Max(0, battle.Current.Hp) : 0;
             resultSubText.text = $"{enemyName} ({stageNum}/3) tinggal {remHp} HP lagi!";
-            resultSubText.rectTransform.anchoredPosition = new Vector2(0f, 525f);
+            resultSubText.color = NightSubCream;
+            resultSubText.rectTransform.anchoredPosition = new Vector2(0f, 200f);
             loseTipText.text = TipForEnemy(battle.EnemyIndex);
             resultRetryLabel.text = "Coba lagi";
+            resultRecordText.color = GoldPaper;
         }
 
         string longest = string.IsNullOrEmpty(battle.LongestWord) ? "-" : battle.LongestWord;
@@ -249,6 +301,72 @@ public class BattleGame : MonoBehaviour
         string tag = newRecord ? "REKOR BARU!  " : "";
         string turnPart = bestTurns > 0 ? $"  |  Tercepat: {bestTurns} giliran" : "";
         resultRecordText.text = $"{tag}Rekor: {bestDmg} damage{turnPart}";
+        LayoutArenaLayers(resultBgLayerRts, resultPanel.GetComponent<RectTransform>(), ref lastResultWidth, 1.0f);
+    }
+
+    // Editor verification helper so automated tests can inspect Title, Battle, Win, Lose, and Enemy poses cleanly.
+    public void DebugShowScreen(string mode)
+    {
+        if (mode == "title") { ShowTitle(); return; }
+        if (battle == null) battle = new Battle(dictionary, 42);
+        if (mode == "battle")
+        {
+            StartStage();
+            // Seed a clear readable board with 1 fire tile & 1 heal tile for visual inspection
+            battle.Board[5].Kind = TileKind.Fire;
+            battle.Board[10].Kind = TileKind.Heal;
+            picks.Clear();
+            RefreshBattleUi();
+            return;
+        }
+        if (mode == "battle_genderuwo")
+        {
+            StartStage();
+            battle.EnemyIndex = 1;
+            battle.Board[2].Locked = true;
+            battle.Board[9].Locked = true;
+            battle.Board[6].Kind = TileKind.Fire;
+            ActivateEnemyPuppet(1);
+            if (activeEnemyPuppet != null) activeEnemyPuppet.Special(true);
+            RefreshBattleUi();
+            return;
+        }
+        if (mode == "battle_buto")
+        {
+            StartStage();
+            battle.EnemyIndex = 2;
+            battle.Current.Next = EnemyAction.Smash;
+            ActivateEnemyPuppet(2);
+            if (activeEnemyPuppet != null) activeEnemyPuppet.Special(true);
+            RefreshBattleUi();
+            return;
+        }
+        if (mode == "win")
+        {
+            battle.WordsPlayed = 11;
+            battle.LongestWord = "NUSANTARA";
+            battle.BestHit = 38;
+            battle.TotalDamage = 224;
+            battle.Turns = 13;
+            titlePanel.SetActive(false);
+            battlePanel.SetActive(false);
+            ShowResult(true);
+            return;
+        }
+        if (mode == "lose")
+        {
+            battle.EnemyIndex = 1;
+            battle.Current.Hp = 24;
+            battle.PlayerHp = 0;
+            battle.WordsPlayed = 7;
+            battle.LongestWord = "CANDA";
+            battle.BestHit = 18;
+            battle.TotalDamage = 86;
+            battle.Turns = 9;
+            titlePanel.SetActive(false);
+            battlePanel.SetActive(false);
+            ShowResult(false);
+        }
     }
 
     static string TipForEnemy(int enemyIdx) => enemyIdx switch
@@ -286,7 +404,7 @@ public class BattleGame : MonoBehaviour
         int bestTurns = PlayerPrefs.GetInt(PrefBestWinTurns, 0);
         if (bestDmg <= 0)
         {
-            titleRecordText.text = "Bab 1: Jawa  ·  3 Pertarungan (Belum ada rekor)";
+            titleRecordText.text = "Bab 1: Jawa  ·  3 Pertarungan";
             return;
         }
         string winInfo = bestTurns > 0 ? $"  |  Tercepat: {bestTurns} giliran" : "";
@@ -300,13 +418,13 @@ public class BattleGame : MonoBehaviour
         if (existing >= 0)
         {
             picks.RemoveAt(existing);
-            StartCoroutine(Pop(tiles[i].transform, 0.92f));
+            StartCoroutine(Pop(tiles[i].transform, 0.93f));
             RefreshBattleUi();
             return;
         }
         if (!battle.CanPick(i)) return;
         picks.Add(i);
-        StartCoroutine(Pop(tiles[i].transform, 1.12f));
+        StartCoroutine(Pop(tiles[i].transform, 1.09f));
         RefreshBattleUi();
     }
 
@@ -361,23 +479,25 @@ public class BattleGame : MonoBehaviour
         string defeated = battle.LastDefeatedEnemyName;
         bool enemyActed = battle.LastEnemyActed;
         int enemyDmg = battle.LastEnemyDamage;
+        EnemyAction enemyAct = battle.LastEnemyAction;
 
-        heroLungeT = 0f;
+        if (heroPuppet != null) heroPuppet.Attack();
+        StartCoroutine(ParallaxPulse(1f, 0.34f));
+
         if (usedLetters.Count >= 5)
             StartCoroutine(ShowReaction(usedLetters.Count >= 6 ? "Luar biasa!" : "Mantap!"));
 
         for (int i = 0; i < usedIndices.Count; i++)
             StartCoroutine(FlyLetter(usedLetters[i], tiles[usedIndices[i]].GetComponent<RectTransform>(), i * 0.045f));
 
-        yield return new WaitForSeconds(0.26f);
+        yield return new WaitForSeconds(0.25f);
 
-        if (enemyRig != null) enemyRig.Hit();
-        StartCoroutine(Shake(enemySlot, 12f + Mathf.Min(dealt, 20), 0.3f));
-        SpawnSparks(enemySlot.anchoredPosition);
-        StartCoroutine(FloatDamage("-" + dealt, DamageYellow, DamageOutline, enemySlot, 68 + Mathf.Min(dealt, 24)));
+        if (activeEnemyPuppet != null) activeEnemyPuppet.Hit();
+        StartCoroutine(ParallaxShake(0.85f, 0.24f));
+        StartCoroutine(FloatDamage("-" + dealt, DamageYellow, DamageOutline, enemyAnchor, 68 + Mathf.Min(dealt, 22)));
 
         if (heal > 0)
-            StartCoroutine(FloatDamage("+" + heal, HeroHpText, OutlineDark, heroRoot, 50));
+            StartCoroutine(FloatDamage("+" + heal, HeroHpFill, PaperInk, heroAnchor, 50));
 
         RefreshBattleUi();
         foreach (int idx in usedIndices)
@@ -385,25 +505,28 @@ public class BattleGame : MonoBehaviour
 
         if (!string.IsNullOrEmpty(defeated))
         {
+            if (activeEnemyPuppet != null) activeEnemyPuppet.Defeat(false);
             string msg = interHeal > 0 ? $"{defeated} kalah! (+{interHeal} HP)" : $"{defeated} kalah!";
             bannerText.text = msg;
             bannerRect.gameObject.SetActive(true);
-            StartCoroutine(Pop(bannerRect, 1.15f));
+            StartCoroutine(Pop(bannerRect, 1.12f));
 
             if (interHeal > 0)
-                StartCoroutine(FloatDamage("+" + interHeal, HeroHpText, OutlineDark, heroRoot, 52));
+                StartCoroutine(FloatDamage("+" + interHeal, HeroHpFill, PaperInk, heroAnchor, 52));
 
-            yield return new WaitForSeconds(1.0f);
+            yield return new WaitForSeconds(1.05f);
             bannerRect.gameObject.SetActive(false);
 
             if (battle.Won)
             {
+                if (heroPuppet != null) heroPuppet.Special(true);
+                yield return new WaitForSeconds(0.45f);
                 ShowResult(true);
                 yield break;
             }
 
             enemyFill = 1f;
-            ApplyEnemyAppearance(battle.EnemyIndex);
+            ActivateEnemyPuppet(battle.EnemyIndex);
             RefreshBattleUi();
             yield return StartCoroutine(SlideInEnemy());
             busy = false;
@@ -413,17 +536,19 @@ public class BattleGame : MonoBehaviour
 
         if (enemyActed)
         {
-            yield return new WaitForSeconds(0.28f);
-            yield return StartCoroutine(PlayEnemyActionRoutine(enemyDmg));
+            yield return new WaitForSeconds(0.30f);
+            yield return StartCoroutine(PlayEnemyActionRoutine(enemyAct, enemyDmg));
         }
 
         if (battle.Lost)
         {
-            yield return new WaitForSeconds(0.55f);
+            if (heroPuppet != null) heroPuppet.Defeat(false);
+            yield return new WaitForSeconds(0.85f);
             ShowResult(false);
             yield break;
         }
 
+        SyncEnemyTelegraphPose();
         busy = false;
         SetControlsInteractable(true);
     }
@@ -441,34 +566,67 @@ public class BattleGame : MonoBehaviour
         yield return new WaitForSeconds(0.25f);
 
         if (battle.LastEnemyActed)
-            yield return StartCoroutine(PlayEnemyActionRoutine(battle.LastEnemyDamage));
+            yield return StartCoroutine(PlayEnemyActionRoutine(battle.LastEnemyAction, battle.LastEnemyDamage));
 
         if (battle.Lost)
         {
-            yield return new WaitForSeconds(0.55f);
+            if (heroPuppet != null) heroPuppet.Defeat(false);
+            yield return new WaitForSeconds(0.85f);
             ShowResult(false);
             yield break;
         }
 
+        SyncEnemyTelegraphPose();
         busy = false;
         SetControlsInteractable(true);
     }
 
-    IEnumerator PlayEnemyActionRoutine(int enemyDmg)
+    IEnumerator PlayEnemyActionRoutine(EnemyAction act, int enemyDmg)
     {
-        if (enemyRig != null) enemyRig.Attack();
-        yield return new WaitForSeconds(0.18f);
+        bool isSpecialMove = act == EnemyAction.Steal || act == EnemyAction.Lock || act == EnemyAction.Charge;
+        if (activeEnemyPuppet != null)
+        {
+            if (isSpecialMove) activeEnemyPuppet.Special(false);
+            else activeEnemyPuppet.Attack();
+        }
+        StartCoroutine(ParallaxPulse(-1f, 0.34f));
+
+        yield return new WaitForSeconds(0.20f);
 
         if (enemyDmg > 0)
         {
-            heroHurtT = 0f;
-            StartCoroutine(Shake(arenaRect, 10f + Mathf.Min(enemyDmg, 18), 0.28f));
+            if (heroPuppet != null) heroPuppet.Hit();
+            StartCoroutine(ParallaxShake(1.0f, 0.28f));
             StartCoroutine(FlashRed());
-            StartCoroutine(FloatDamage("-" + enemyDmg, EnemyHpText, DamageOutline, heroRoot, 58));
+            StartCoroutine(FloatDamage("-" + enemyDmg, EnemyHpFill, DamageOutline, heroAnchor, 58));
         }
 
         RefreshBattleUi();
-        yield return new WaitForSeconds(0.22f);
+        yield return new WaitForSeconds(isSpecialMove ? 0.38f : 0.24f);
+    }
+
+    void ActivateEnemyPuppet(int enemyIdx)
+    {
+        int clamped = Mathf.Clamp(enemyIdx, 0, enemyPuppets.Length - 1);
+        for (int i = 0; i < enemyPuppets.Length; i++)
+        {
+            if (enemyPuppets[i] != null)
+                enemyPuppets[i].gameObject.SetActive(i == clamped);
+        }
+        activeEnemyPuppet = enemyPuppets[clamped];
+        if (activeEnemyPuppet != null)
+        {
+            activeEnemyPuppet.ResetToStandby();
+            SyncEnemyTelegraphPose();
+        }
+    }
+
+    void SyncEnemyTelegraphPose()
+    {
+        if (activeEnemyPuppet == null || battle == null || battle.Current == null) return;
+        var e = battle.Current;
+        bool telegraphUrgent = e.Next != EnemyAction.Attack || Battle.TurnsUntilAbility(e) <= 1;
+        activeEnemyPuppet.SetTelegraphPose(telegraphUrgent);
     }
 
     void RefreshBattleUi()
@@ -496,45 +654,79 @@ public class BattleGame : MonoBehaviour
             int pickOrder = picks.IndexOf(i);
             bool picked = pickOrder >= 0;
 
-            Sprite faceSprite = roundedGrad;
-            Color face = TileCream;
-            Color depth = TileShadow;
+            Color face = PaperTile;
+            Color letterCol = PaperInk;
+            Color valCol = PaperInkSoft;
+            Sprite iconSp = null;
+            Color iconCol = Color.white;
+
             if (t.Locked)
             {
-                face = TileLocked;
-                depth = TileLockedShadow;
+                face = PaperTileLocked;
+                letterCol = new Color(0.95f, 0.91f, 0.84f, 0.45f);
+                iconSp = padlockIconSprite;
             }
             else if (picked)
             {
-                face = TilePicked;
-                depth = TileShadow;
+                face = PaperTilePicked;
             }
-            else if (t.Kind == TileKind.Fire)
+            else if (t.Kind == TileKind.Fire && !t.Empty)
             {
-                faceSprite = tileFireSprite;
-                face = Color.white;
-                depth = TileFireShadow;
+                face = PaperTileFire;
+                letterCol = PaperCard;
+                valCol = PaperCard;
+                iconSp = fireFlameSprite;
             }
-            else if (t.Kind == TileKind.Heal)
+            else if (t.Kind == TileKind.Heal && !t.Empty)
             {
-                faceSprite = tileHealSprite;
-                face = Color.white;
-                depth = TileHealShadow;
+                face = PaperTileHeal;
+                letterCol = PaperCard;
+                valCol = PaperCard;
+                iconSp = healLeafSprite;
             }
 
-            tileFaces[i].sprite = faceSprite;
-            tileFaces[i].type = faceSprite == roundedGrad ? Image.Type.Sliced : Image.Type.Simple;
             tileFaces[i].color = face;
-            tileDepths[i].color = depth;
-            tileGroups[i].alpha = t.Empty ? 0.22f : 1f;
-            tileLetters[i].text = t.Empty ? "" : t.Locked ? "X" : char.ToUpper(t.Letter).ToString();
-            tileLetters[i].color = t.Locked ? Color.white : Ink;
-            tileValues[i].text = t.Empty || t.Locked ? "" : Battle.LetterValue(t.Letter).ToString();
-            tileValues[i].color = t.Kind == TileKind.Fire ? Ink : ValueInk;
+            tileShadows[i].color = t.Empty ? new Color(PaperShadow.r, PaperShadow.g, PaperShadow.b, 0.12f) : PaperShadow;
 
-            if (picked) { tileBadges[i].text = (pickOrder + 1).ToString(); tileBadges[i].color = Ink; }
-            else if (t.Kind == TileKind.Fire && !t.Empty && !t.Locked) { tileBadges[i].text = "API"; tileBadges[i].color = DamageOutline; }
-            else if (t.Kind == TileKind.Heal && !t.Empty && !t.Locked) { tileBadges[i].text = "+10"; tileBadges[i].color = AttackShadow; }
+            // Lift picked paper tile slightly up-left like a selected card!
+            var faceRt = tileFaces[i].rectTransform;
+            Vector2 lift = picked ? new Vector2(-2f, 5f) : Vector2.zero;
+            faceRt.offsetMin = lift;
+            faceRt.offsetMax = lift;
+
+            if (tileSpecialIcons[i] != null)
+            {
+                bool showIcon = iconSp != null && !t.Empty;
+                tileSpecialIcons[i].gameObject.SetActive(showIcon);
+                if (showIcon)
+                {
+                    tileSpecialIcons[i].sprite = iconSp;
+                    tileSpecialIcons[i].color = iconCol;
+                    var irt = tileSpecialIcons[i].rectTransform;
+                    if (t.Locked)
+                    {
+                        irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.5f);
+                        irt.anchoredPosition = Vector2.zero;
+                        irt.sizeDelta = new Vector2(88f, 96f);
+                    }
+                    else
+                    {
+                        irt.anchorMin = irt.anchorMax = new Vector2(0f, 1f);
+                        irt.anchoredPosition = new Vector2(28f, -28f);
+                        irt.sizeDelta = new Vector2(40f, 44f);
+                    }
+                }
+            }
+
+            tileGroups[i].alpha = t.Empty ? 0.28f : 1f;
+            tileLetters[i].text = t.Empty || t.Locked ? "" : char.ToUpper(t.Letter).ToString();
+            tileLetters[i].color = letterCol;
+            tileValues[i].text = t.Empty || t.Locked ? "" : Battle.LetterValue(t.Letter).ToString();
+            tileValues[i].color = valCol;
+
+            if (picked) { tileBadges[i].text = (pickOrder + 1).ToString(); tileBadges[i].color = PaperInk; }
+            else if (t.Kind == TileKind.Fire && !t.Empty && !t.Locked) { tileBadges[i].text = ""; }
+            else if (t.Kind == TileKind.Heal && !t.Empty && !t.Locked) { tileBadges[i].text = ""; }
             else { tileBadges[i].text = ""; }
         }
 
@@ -545,16 +737,20 @@ public class BattleGame : MonoBehaviour
         if (picks.Count == 0)
         {
             wordDisplayText.text = "Ketuk huruf untuk menyusun kata";
-            wordDisplayText.fontSize = 34;
-            wordDisplayText.color = new Color(1f, 1f, 1f, 0.55f);
+            wordDisplayText.fontSize = 31;
+            wordDisplayText.color = PaperInkSoft;
             formulaText.text = "";
             damagePreviewText.text = "";
+            formulaText.gameObject.SetActive(false);
+            damagePreviewText.gameObject.SetActive(false);
         }
         else
         {
             wordDisplayText.text = wordUpper;
-            wordDisplayText.fontSize = wordUpper.Length > 8 ? 46 : 60;
-            wordDisplayText.color = valid ? Color.white : new Color(1f, 1f, 1f, 0.72f);
+            wordDisplayText.fontSize = wordUpper.Length > 8 ? 44 : 56;
+            wordDisplayText.color = valid ? PaperInk : PaperInkSoft;
+            formulaText.gameObject.SetActive(true);
+            damagePreviewText.gameObject.SetActive(valid);
 
             if (valid)
             {
@@ -572,7 +768,7 @@ public class BattleGame : MonoBehaviour
         }
 
         undoButton.gameObject.SetActive(picks.Count > 0);
-        attackGroup.alpha = valid ? 1f : 0.5f;
+        attackGroup.alpha = valid ? 1f : 0.55f;
         logText.text = battle.Log;
     }
 
@@ -583,12 +779,12 @@ public class BattleGame : MonoBehaviour
         {
             intentTelegraphText.text = $"AWAS: Hantam {e.Attack * 3}!";
             intentTelegraphText.color = EnemyHpText;
-            intentPanelBg.color = Hex(0x4b2436);
+            intentPanelBg.color = TelegraphDangerBg;
             return;
         }
 
-        intentPanelBg.color = PanelBg;
-        intentTelegraphText.color = Gold;
+        intentPanelBg.color = PaperCard;
+        intentTelegraphText.color = rem <= 1 ? EnemyHpText : TelegraphWarn;
         string abilityLabel = e.Ability switch
         {
             EnemyAction.Steal => "Curi huruf",
@@ -612,14 +808,22 @@ public class BattleGame : MonoBehaviour
         ApplySafeAreaIfNeeded();
         HandleBackButton();
 
-        float breath = Mathf.Sin(Time.time * 3.6f);
-        if (screenState == 0 && titleHeroBody != null)
+        if (screenState == 0)
         {
-            titleHeroBody.localScale = new Vector3(1f + breath * 0.025f, 1f - breath * 0.03f, 1f);
+            LayoutArenaLayers(titleBgLayers, titlePanel.GetComponent<RectTransform>(), ref lastTitleWidth, 1.0f);
+            return;
+        }
+
+        if (screenState == 2)
+        {
+            LayoutArenaLayers(resultBgLayerRts, resultPanel.GetComponent<RectTransform>(), ref lastResultWidth, 1.0f);
             return;
         }
 
         if (screenState != 1 || battle == null) return;
+
+        LayoutArenaLayers(battleBgLayers, arenaRect, ref lastArenaWidth, 1.0f);
+        UpdateBattleParallax();
 
         var e = battle.Current;
         float targetPlayer = battle.PlayerHp / (float)Battle.PlayerMaxHp;
@@ -629,48 +833,53 @@ public class BattleGame : MonoBehaviour
         playerBarFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(playerFill), 1f);
         enemyBarFill.rectTransform.anchorMin = new Vector2(1f - Mathf.Clamp01(enemyFill), 0f);
 
-        if (heroBody != null)
-        {
-            heroBody.localScale = new Vector3(1f + breath * 0.025f, 1f - breath * 0.03f, 1f);
-
-            Vector2 offset = Vector2.zero;
-            float rotZ = 0f;
-            if (heroLungeT >= 0f)
-            {
-                heroLungeT += Time.deltaTime;
-                float a = heroLungeT / 0.36f;
-                if (a < 0.28f)
-                {
-                    float k = a / 0.28f;
-                    offset.x = Mathf.Lerp(0f, -22f, k);
-                    rotZ = Mathf.Lerp(0f, 6f, k);
-                }
-                else if (a < 1f)
-                {
-                    float k = (a - 0.28f) / 0.72f;
-                    float arc = Mathf.Sin(k * Mathf.PI);
-                    offset.x = arc * 88f;
-                    rotZ = -arc * 8f;
-                }
-                else heroLungeT = -1f;
-            }
-            if (heroHurtT >= 0f)
-            {
-                heroHurtT += Time.deltaTime;
-                float k = Mathf.Clamp01(1f - heroHurtT / 0.3f);
-                offset.x += Mathf.Sin(heroHurtT * 65f) * 14f * k;
-                if (heroHurtT > 0.3f) heroHurtT = -1f;
-            }
-            heroRoot.anchoredPosition = heroBasePos + offset;
-            heroBody.localRotation = Quaternion.Euler(0f, 0f, rotZ);
-        }
-
         if (e != null && intentTelegraphText != null)
         {
-            bool urgent = Battle.TurnsUntilAbility(e) <= 1;
-            float s = urgent ? 1f + 0.045f * Mathf.Sin(Time.time * 6f) : 1f;
+            bool urgent = Battle.TurnsUntilAbility(e) <= 1 || e.Next != EnemyAction.Attack;
+            float amp = urgent ? 0.05f : 0.025f;
+            float freq = urgent ? 5.6f : 3.6f;
+            float s = 1f + amp * Mathf.Sin(Time.time * freq);
             intentTelegraphText.rectTransform.localScale = new Vector3(s, s, 1f);
         }
+    }
+
+    void UpdateBattleParallax()
+    {
+        parallaxValue = Mathf.MoveTowards(parallaxValue, parallaxTarget, Time.deltaTime * 6.5f);
+        for (int i = 1; i < battleBgLayers.Length; i++)
+        {
+            if (battleBgLayers[i] == null) continue;
+            var pos = battleBgLayers[i].anchoredPosition;
+            pos.x = parallaxValue * ParallaxLayerPx[i];
+            battleBgLayers[i].anchoredPosition = pos;
+        }
+        if (arenaCharsLayer != null)
+        {
+            var cpos = arenaCharsLayer.anchoredPosition;
+            cpos.x = parallaxValue * 6.5f;
+            arenaCharsLayer.anchoredPosition = cpos;
+        }
+    }
+
+    IEnumerator ParallaxPulse(float dir, float duration)
+    {
+        for (float k = 0f; k < 1f; k += Time.deltaTime / duration)
+        {
+            parallaxTarget = dir * Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI);
+            yield return null;
+        }
+        parallaxTarget = 0f;
+    }
+
+    IEnumerator ParallaxShake(float strength, float duration)
+    {
+        for (float k = 0f; k < 1f; k += Time.deltaTime / duration)
+        {
+            float damp = 1f - Mathf.Clamp01(k);
+            parallaxTarget = Mathf.Sin(k * 28f) * strength * damp;
+            yield return null;
+        }
+        parallaxTarget = 0f;
     }
 
     void HandleBackButton()
@@ -698,69 +907,29 @@ public class BattleGame : MonoBehaviour
         }
     }
 
-    void BuildEnemyStudio()
+    // Keep 5-layer arena background strictly 1080:720 (3:2) anchored to BOTTOM so shorter arenas crop sky from top!
+    void LayoutArenaLayers(RectTransform[] layers, RectTransform container, ref float cachedW, float extraScale)
     {
-        if (enemyPrefab == null)
+        if (container == null || layers == null) return;
+        float w = container.rect.width;
+        if (w <= 1f || Mathf.Abs(w - cachedW) < 0.5f) return;
+        cachedW = w;
+
+        // Add +28px horizontal bleed so ±10px parallax never reveals edges
+        float layerW = (w + 28f) * extraScale;
+        float layerH = layerW * (720f / 1080f);
+        for (int i = 0; i < layers.Length; i++)
         {
-#if UNITY_EDITOR
-            enemyPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(TuyulPrefabAssetPath);
-#endif
+            if (layers[i] == null) continue;
+            layers[i].sizeDelta = new Vector2(layerW, layerH);
         }
 
-        enemyStageRoot = new GameObject("EnemyStudio");
-        enemyStageRoot.transform.position = new Vector3(1000f, 1000f, 0f);
-
-        enemyRt = new RenderTexture(320, 320, 16, RenderTextureFormat.ARGB32)
+        // Keep feet grounded neatly at ~10% from bottom of the 1080x720 artwork so tall Bosses (Buto jurus) never clip at top
+        if (layers == battleBgLayers && heroAnchor != null && enemyAnchor != null)
         {
-            antiAliasing = 2,
-            filterMode = FilterMode.Bilinear
-        };
-        enemyRt.Create();
-
-        var camGo = new GameObject("EnemyCam", typeof(Camera));
-        camGo.transform.SetParent(enemyStageRoot.transform, false);
-        camGo.transform.localPosition = new Vector3(-0.35f, 2.5f, -10f);
-        enemyCam = camGo.GetComponent<Camera>();
-        enemyCam.orthographic = true;
-        enemyCam.orthographicSize = 3.55f;
-        enemyCam.nearClipPlane = 0.1f;
-        enemyCam.farClipPlane = 25f;
-        enemyCam.clearFlags = CameraClearFlags.SolidColor;
-        enemyCam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-        enemyCam.targetTexture = enemyRt;
-        enemyCam.depth = -50f;
-        enemyCam.enabled = false;
-
-        if (enemyPrefab != null)
-        {
-            var inst = Instantiate(enemyPrefab, enemyStageRoot.transform);
-            inst.name = "ActiveEnemy";
-            inst.transform.localPosition = Vector3.zero;
-            enemyRig = inst.GetComponent<TuyulRig>();
-            if (enemyRig != null) enemyRig.SetBasePosition(Vector3.zero);
-        }
-        else
-        {
-            Debug.LogWarning("Tuyul.prefab tidak terpasang di BattleGame; memakai placeholder musuh.");
-        }
-    }
-
-    void ApplyEnemyAppearance(int idx)
-    {
-        int clamped = idx % EnemyTints.Length;
-        Color tint = EnemyTints[clamped];
-        float scale = EnemyScales[clamped];
-
-        if (enemyRig != null)
-        {
-            enemyRig.transform.localScale = Vector3.one * scale;
-            enemyRig.SetBaseTint(tint);
-            enemyRig.ResetPose();
-        }
-        if (enemyFallbackBody != null)
-        {
-            enemyFallbackBody.GetComponent<Image>().color = tint;
-            enemyFallbackBody.localScale = Vector3.one * scale;
+            float footY = Mathf.Round(layerH * 0.105f);
+            heroAnchor.anchoredPosition = new Vector2(0f, footY);
+            enemyAnchor.anchoredPosition = new Vector2(0f, footY);
         }
     }
 
@@ -779,15 +948,15 @@ public class BattleGame : MonoBehaviour
     {
         var rt = tiles[i].GetComponent<RectTransform>();
         Vector2 target = tileHomePos[i];
-        rt.anchoredPosition = target + new Vector2(0f, 70f);
-        rt.localScale = Vector3.one * 0.85f;
+        rt.anchoredPosition = target + new Vector2(0f, 64f);
+        rt.localScale = Vector3.one * 0.88f;
         if (delay > 0f) yield return new WaitForSeconds(delay);
 
         for (float k = 0f; k < 1f; k += Time.deltaTime / 0.24f)
         {
             float ease = EaseOutBack(Mathf.Clamp01(k));
-            rt.anchoredPosition = Vector2.LerpUnclamped(target + new Vector2(0f, 70f), target, ease);
-            float s = Mathf.LerpUnclamped(0.85f, 1f, ease);
+            rt.anchoredPosition = Vector2.LerpUnclamped(target + new Vector2(0f, 64f), target, ease);
+            float s = Mathf.LerpUnclamped(0.88f, 1f, ease);
             rt.localScale = new Vector3(s, s, 1f);
             yield return null;
         }
@@ -799,18 +968,15 @@ public class BattleGame : MonoBehaviour
     {
         if (delay > 0f) yield return new WaitForSeconds(delay);
 
-        var chip = PanelGrad(safeRoot, TileCream, 16f);
+        var chip = MakePaperBox(safeRoot, PaperTile, PaperBorder, 14f, 4f, -6f);
         chip.raycastTarget = false;
-        var sh = chip.gameObject.AddComponent<Shadow>();
-        sh.effectColor = TileShadow;
-        sh.effectDistance = new Vector2(0f, -6f);
-        var rt = chip.rectTransform;
-        rt.sizeDelta = new Vector2(84f, 84f);
-        var txt = MakeText(rt, letter.ToString(), 48, Ink, true);
+        var rt = chip.transform.parent.GetComponent<RectTransform>();
+        rt.sizeDelta = new Vector2(82f, 82f);
+        var txt = MakeText(chip.rectTransform, letter.ToString(), 48, PaperInk, true);
         Stretch(txt.rectTransform);
 
         Vector3 startWorld = fromTile.position;
-        Vector3 endWorld = enemySlot.position + new Vector3(0f, 30f, 0f);
+        Vector3 endWorld = enemyAnchor.position + new Vector3(0f, 140f, 0f);
         Vector3 midWorld = (startWorld + endWorld) * 0.5f + new Vector3(0f, 120f, 0f);
 
         for (float k = 0f; k < 1f; k += Time.deltaTime / 0.24f)
@@ -820,37 +986,11 @@ public class BattleGame : MonoBehaviour
             Vector3 p2 = Vector3.Lerp(midWorld, endWorld, t);
             rt.position = Vector3.Lerp(p1, p2, t);
             rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-16f, 22f, t));
-            float s = Mathf.Lerp(1.05f, 0.45f, t * t);
+            float s = Mathf.Lerp(1.04f, 0.48f, t * t);
             rt.localScale = new Vector3(s, s, 1f);
             yield return null;
         }
-        Destroy(chip.gameObject);
-    }
-
-    void SpawnSparks(Vector2 center)
-    {
-        Vector2[] dirs = { new Vector2(-90, 95), new Vector2(85, 105), new Vector2(115, -10), new Vector2(-105, -20), new Vector2(0, 120) };
-        Color[] cols = { DamageYellow, Color.white, Hex(0xff9a5a), DamageYellow, Color.white };
-        for (int i = 0; i < dirs.Length; i++)
-            StartCoroutine(SparkRoutine(center, dirs[i], cols[i]));
-    }
-
-    IEnumerator SparkRoutine(Vector2 start, Vector2 delta, Color col)
-    {
-        var img = MakeImage(arenaRect, circle, col);
-        img.raycastTarget = false;
-        var rt = img.rectTransform;
-        Place(rt, start.x, start.y + 40f, 22f, 22f);
-        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.32f)
-        {
-            float t = Mathf.Clamp01(k);
-            rt.anchoredPosition = start + new Vector2(0f, 40f) + delta * (1f - (1f - t) * (1f - t));
-            float s = Mathf.Lerp(1f, 0.15f, t);
-            rt.localScale = new Vector3(s, s, 1f);
-            img.color = new Color(col.r, col.g, col.b, 1f - t);
-            yield return null;
-        }
-        Destroy(img.gameObject);
+        Destroy(rt.gameObject);
     }
 
     IEnumerator ShowReaction(string msg)
@@ -870,15 +1010,17 @@ public class BattleGame : MonoBehaviour
 
     IEnumerator SlideInEnemy()
     {
-        Vector2 home = new Vector2(280f, -40f);
-        Vector2 start = home + new Vector2(360f, 0f);
-        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.32f)
+        if (activeEnemyPuppet == null) yield break;
+        var rt = activeEnemyPuppet.GetComponent<RectTransform>();
+        Vector2 home = Vector2.zero;
+        Vector2 start = new Vector2(360f, 0f);
+        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.34f)
         {
             float t = EaseOutBack(Mathf.Clamp01(k));
-            enemySlot.anchoredPosition = Vector2.LerpUnclamped(start, home, t);
+            rt.anchoredPosition = Vector2.LerpUnclamped(start, home, t);
             yield return null;
         }
-        enemySlot.anchoredPosition = home;
+        rt.anchoredPosition = home;
     }
 
     IEnumerator Shake(RectTransform rt, float strength, float duration)
@@ -894,9 +1036,9 @@ public class BattleGame : MonoBehaviour
 
     IEnumerator FlashRed()
     {
-        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.3f)
+        for (float k = 0f; k < 1f; k += Time.deltaTime / 0.28f)
         {
-            flashOverlay.color = new Color(1f, 0.2f, 0.2f, 0.28f * (1f - k));
+            flashOverlay.color = new Color(0.78f, 0.24f, 0.18f, 0.24f * (1f - k));
             yield return null;
         }
         flashOverlay.color = Color.clear;
@@ -904,21 +1046,21 @@ public class BattleGame : MonoBehaviour
 
     IEnumerator FloatDamage(string label, Color fillCol, Color outlineCol, RectTransform anchor, int fontSize)
     {
-        var txt = MakeText(arenaRect, label, fontSize, fillCol, true);
+        var txt = MakeText(arenaFxLayer, label, fontSize, fillCol, true);
         var ol = txt.gameObject.AddComponent<Outline>();
         ol.effectColor = outlineCol;
         ol.effectDistance = new Vector2(3.5f, -3.5f);
         var rt = txt.rectTransform;
         rt.sizeDelta = new Vector2(280f, 120f);
-        Vector2 start = anchor.anchoredPosition + new Vector2(0f, 130f);
-        rt.anchoredPosition = start;
+        rt.position = anchor.position + new Vector3(0f, 220f, 0f);
+        Vector2 start = rt.anchoredPosition;
 
         for (float k = 0f; k < 1f; k += Time.deltaTime / 0.72f)
         {
             float t = Mathf.Clamp01(k);
-            float pop = t < 0.2f ? Mathf.Lerp(0.5f, 1.32f, t / 0.2f) : Mathf.Lerp(1.32f, 1f, (t - 0.2f) / 0.8f);
+            float pop = t < 0.2f ? Mathf.Lerp(0.5f, 1.3f, t / 0.2f) : Mathf.Lerp(1.3f, 1f, (t - 0.2f) / 0.8f);
             rt.localScale = new Vector3(pop, pop, 1f);
-            rt.anchoredPosition = start + new Vector2(0f, 110f * t);
+            rt.anchoredPosition = start + new Vector2(0f, 105f * t);
             float alpha = t < 0.7f ? 1f : 1f - (t - 0.7f) / 0.3f;
             txt.color = new Color(fillCol.r, fillCol.g, fillCol.b, alpha);
             yield return null;
@@ -933,29 +1075,37 @@ public class BattleGame : MonoBehaviour
         return 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
     }
 
-    void BuildAssets()
+    // ------------------------------------------------------------------------
+    // PROCEDURAL PAPER TEXTURES & ICONS (created ONCE at Start — zero per-frame alloc)
+    // ------------------------------------------------------------------------
+
+    void BuildProceduralPaperAssets()
     {
         var fallback = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         fontBold = Resources.Load<Font>("Fonts/Baloo2-ExtraBold") ?? fallback;
         fontRegular = Resources.Load<Font>("Fonts/Baloo2-SemiBold") ?? fontBold;
 
-        circle = MakeCircle(96);
+        paperTileTex = MakePaperTileTexture(256);
         square = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
-        rounded = MakeRounded(96, 32, false);
-        roundedGrad = MakeRounded(96, 32, true);
-        bgGradSprite = MakeGradient(BgTop, BgBottom);
-        nightGradSprite = MakeGradient(NightTop, NightBottom);
-        skyGradSprite = MakeThreeStopGradient(SkyTop, SkyMid, SkyBottom);
-        titleSkySprite = MakeThreeStopGradient(SkyTop, Hex(0xaadfff), Hex(0xd8f0ff));
-        tileFireSprite = MakeRadialRounded(96, 22, Hex(0xffe08a), Hex(0xff6a2a));
-        tileHealSprite = MakeRadialRounded(96, 22, Hex(0xc6ffbe), Hex(0x36b856));
-        mtnSprite = MakeMountainSprite(192, 128);
-        treeCrownSprite = MakeTreeCrownSprite(128);
-        starSprite = MakeStarSprite(96);
-        moonSprite = MakeMoonSprite(96);
-        sunburstSprite = MakeSunburstSprite(256);
-        pathSprite = MakeTrapezoidSprite(128, 128, 0.56f, 1.0f);
+        circle = MakeCircleSprite(64);
+        paperCardSprite = MakePaperCardSprite(128, 22, true);
+        paperCardFlatSprite = MakePaperCardSprite(96, 18, false);
+        paperBarSprite = MakePaperCardSprite(64, 10, true);
+        ribbonTailLeftSprite = MakeRibbonTailSprite(64, 96, true);
+        ribbonTailRightSprite = MakeRibbonTailSprite(64, 96, false);
+        fireFlameSprite = MakePaperFlameSprite(64);
+        healLeafSprite = MakePaperLeafSprite(64);
+        padlockIconSprite = MakePaperPadlockSprite(96);
+        kerisIconSprite = MakeKerisPaperIcon(64);
+        gongIconSprite = MakeGongPaperIcon(64);
+        dashedSlotSprite = MakeDashedPaperSlot(192, 72, 18);
+        starPaperSprite = MakePaperStarSprite(96);
+        moonPaperSprite = MakePaperMoonSprite(96);
     }
+
+    // ------------------------------------------------------------------------
+    // UI CONSTRUCTION (Title, Battle, Result, Pause)
+    // ------------------------------------------------------------------------
 
     void BuildUi()
     {
@@ -977,9 +1127,8 @@ public class BattleGame : MonoBehaviour
         scaler.referenceResolution = new Vector2(1080f, 1920f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        var fullBg = MakeImage(canvasGo.transform, bgGradSprite, Color.white);
-        fullBg.raycastTarget = false;
-        Stretch(fullBg.rectTransform);
+        // Warm textured cream paper backdrop (#efe6d4) replacing old dark blue
+        fullPaperBg = MakeTiledPaperBg(canvasGo.transform, "PaperBackdrop", PaperBgCream);
 
         safeRoot = new GameObject("SafeAreaRoot", typeof(RectTransform)).GetComponent<RectTransform>();
         safeRoot.SetParent(canvasGo.transform, false);
@@ -1018,112 +1167,81 @@ public class BattleGame : MonoBehaviour
         titlePanel.transform.SetParent(safeRoot, false);
         Stretch(titlePanel.GetComponent<RectTransform>());
 
-        // Full daytime sky matching Page 3 style board.
-        var sky = MakeImage(titlePanel.transform, titleSkySprite, Color.white);
-        sky.raycastTarget = false;
-        Stretch(sky.rectTransform);
+        // Full textured paper sky filling from bottom tray all the way to the top edge (zero seam!)
+        var skyFill = MakeTiledPaperBg(titlePanel.transform, "TitleSkyPaper", Hex(0xa2c9d9));
+        skyFill.rectTransform.anchorMin = new Vector2(0f, 0.25f);
+        skyFill.rectTransform.anchorMax = new Vector2(1f, 1f);
+        skyFill.rectTransform.offsetMin = Vector2.zero;
+        skyFill.rectTransform.offsetMax = Vector2.zero;
 
-        var sunHalo = MakeImage(titlePanel.transform, circle, new Color(1f, 0.96f, 0.81f, 0.42f));
-        sunHalo.raycastTarget = false;
-        Place(sunHalo.rectTransform, 280f, 680f, 340f, 340f);
-        var sun = MakeImage(titlePanel.transform, circle, Hex(0xfff6cf));
-        sun.raycastTarget = false;
-        Place(sun.rectTransform, 280f, 680f, 190f, 190f);
+        // Paper diorama box from tray up to top edge (bg_1_langit stretches smoothly to top while bg_2..5 stay 3:2!)
+        var dioramaHolder = new GameObject("TitleDiorama", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+        dioramaHolder.SetParent(titlePanel.transform, false);
+        dioramaHolder.anchorMin = new Vector2(0f, 0.25f);
+        dioramaHolder.anchorMax = new Vector2(1f, 1f);
+        dioramaHolder.offsetMin = Vector2.zero;
+        dioramaHolder.offsetMax = Vector2.zero;
 
-        MakeCloud(titlePanel.transform, -330f, 750f, 1.35f);
-        MakeCloud(titlePanel.transform, 355f, 435f, 0.95f);
+        // Layer 1 (sky) stretched cleanly to top of screen so there is zero seam; Layers 2..4 keep exact 3:2 aspect!
+        var titleSkyLayer = MakeImage(dioramaHolder, arenaLayerSprites != null && arenaLayerSprites.Length > 0 ? arenaLayerSprites[0] : square, Color.white);
+        titleSkyLayer.name = "BgLayer_1_StretchedSky";
+        titleSkyLayer.raycastTarget = false;
+        Stretch(titleSkyLayer.rectTransform);
+        titleBgLayers[0] = null;
+        for (int i = 1; i < 4; i++)
+            titleBgLayers[i] = CreateArenaLayer(dioramaHolder, i, Color.white);
 
-        // Distant mountain behind candi.
-        var mtn = MakeImage(titlePanel.transform, mtnSprite, Color.white);
-        mtn.raycastTarget = false;
-        Place(mtn.rectTransform, -20f, -70f, 940f, 560f);
+        // Title characters: Hero left (27%), Tuyul right (73%) standing on sand/grass ground!
+        var titleHeroAnchor = MakeGroundAnchor(dioramaHolder, "TitleHeroAnchor", 0.27f, 108f);
+        titleHeroPuppet = InstantiatePaperPuppet(heroPaperPrefab, titleHeroAnchor, 1.05f);
 
-        // Rolling green hills + dark navy ground floor at bottom.
-        var hillL = MakeImage(titlePanel.transform, circle, Hex(0x74be62));
-        hillL.raycastTarget = false;
-        Place(hillL.rectTransform, -300f, -540f, 1180f, 720f);
-        var hillR = MakeImage(titlePanel.transform, circle, Hex(0x63ad56));
-        hillR.raycastTarget = false;
-        Place(hillR.rectTransform, 320f, -560f, 1200f, 720f);
+        var titleTuyulAnchor = MakeGroundAnchor(dioramaHolder, "TitleTuyulAnchor", 0.73f, 108f);
+        titleTuyulPuppet = InstantiatePaperPuppet(tuyulPaperPrefab, titleTuyulAnchor, 1.05f);
 
-        var meadow = MakeImage(titlePanel.transform, square, Hex(0x529b46));
-        meadow.raycastTarget = false;
-        Place(meadow.rectTransform, 0f, -660f, 1400f, 520f);
+        // Layer 5 (foreground palms) IN FRONT of characters!
+        titleBgLayers[4] = CreateArenaLayer(dioramaHolder, 4, Color.white);
 
-        var path = MakeImage(titlePanel.transform, pathSprite, Hex(0xe5c387));
-        path.raycastTarget = false;
-        Place(path.rectTransform, 0f, -455f, 210f, 340f);
+        // Bottom warm paper tray for CTA button & record card
+        var trayShadow = MakeImage(titlePanel.transform, square, PaperShadow);
+        trayShadow.raycastTarget = false;
+        trayShadow.rectTransform.anchorMin = new Vector2(0f, 0f);
+        trayShadow.rectTransform.anchorMax = new Vector2(1f, 0.25f);
+        trayShadow.rectTransform.offsetMin = new Vector2(0f, 0f);
+        trayShadow.rectTransform.offsetMax = new Vector2(0f, 8f);
 
-        // Centered outlined candi.
-        BuildTitleCandi(titlePanel.transform, 0f, -60f);
+        var tray = MakeTiledPaperBg(titlePanel.transform, "TitleBottomTray", PaperBgCream);
+        tray.rectTransform.anchorMin = new Vector2(0f, 0f);
+        tray.rectTransform.anchorMax = new Vector2(1f, 0.25f);
+        tray.rectTransform.offsetMin = Vector2.zero;
+        tray.rectTransform.offsetMax = Vector2.zero;
 
-        // Hero on left + live Tuyul.prefab RenderTexture on right.
-        var heroShadow = MakeImage(titlePanel.transform, circle, new Color(0.08f, 0.14f, 0.05f, 0.35f));
-        heroShadow.raycastTarget = false;
-        Place(heroShadow.rectTransform, -255f, -530f, 210f, 40f);
-        var titleHeroRoot = new GameObject("TitleHeroRoot", typeof(RectTransform)).GetComponent<RectTransform>();
-        titleHeroRoot.SetParent(titlePanel.transform, false);
-        Place(titleHeroRoot, -255f, -385f, 260f, 300f);
-        titleHeroBody = BuildHeroRigParts(titleHeroRoot, 1.08f);
+        var trayEdge = MakeImage(tray.transform, square, PaperBorder);
+        trayEdge.raycastTarget = false;
+        trayEdge.rectTransform.anchorMin = new Vector2(0f, 1f);
+        trayEdge.rectTransform.anchorMax = new Vector2(1f, 1f);
+        trayEdge.rectTransform.pivot = new Vector2(0.5f, 1f);
+        trayEdge.rectTransform.sizeDelta = new Vector2(0f, 4f);
 
-        var tuyulShadow = MakeImage(titlePanel.transform, circle, new Color(0.08f, 0.14f, 0.05f, 0.35f));
-        tuyulShadow.raycastTarget = false;
-        Place(tuyulShadow.rectTransform, 275f, -530f, 190f, 38f);
-        if (enemyRig != null)
-        {
-            var tuyulGo = new GameObject("TitleTuyul", typeof(RectTransform), typeof(RawImage));
-            tuyulGo.transform.SetParent(titlePanel.transform, false);
-            var raw = tuyulGo.GetComponent<RawImage>();
-            raw.texture = enemyRt;
-            raw.raycastTarget = false;
-            Place(tuyulGo.GetComponent<RectTransform>(), 275f, -390f, 320f, 320f);
-        }
-
-        // Bottom dark navy tray for CTA and record.
-        var bottomTray = MakeImage(titlePanel.transform, bgGradSprite, Color.white);
-        bottomTray.raycastTarget = false;
-        Place(bottomTray.rectTransform, 0f, -795f, 1400f, 420f);
-
-        // Yellow-gold rounded title banner + dark subtitle pill matching Page 3.
-        var banner = FramedToon(titlePanel.transform, BannerYellow, OutlineDark, OutlineDark, 44f, 0f, 540f, 840f, 178f, 12f, 16f, true);
-        var titleTxt = MakeText(banner.transform, "Game Word Block", 74, OutlineDark, true);
+        // Paper Ribbon Title Banner matching peta_bab1_jawa_mockup.png!
+        var ribbon = BuildPaperRibbon(titlePanel.transform, 0f, 645f, 820f, 150f, PaperCard, RibbonTailRed);
+        var titleTxt = MakeText(ribbon.body.transform, "Game Word Block", 68, PaperInk, true);
         Stretch(titleTxt.rectTransform, 14f);
 
-        var subPill = Panel(titlePanel.transform, OutlineDark, 24f);
-        subPill.raycastTarget = false;
-        Place(subPill.rectTransform, 0f, 415f, 560f, 68f);
-        var subTxt = MakeText(subPill.transform, "Penjaga Kata Nusantara", 32, Color.white, true);
+        // Subtitle paper tag tucked beneath main ribbon
+        var subCard = MakePaperBox(titlePanel.transform, PaperCardAlt, PaperBorder, 16f, 5f, -6f);
+        subCard.raycastTarget = false;
+        Place(subCard.transform.parent.GetComponent<RectTransform>(), 0f, 520f, 540f, 62f);
+        var subTxt = MakeText(subCard.transform, "Penjaga Kata Nusantara", 31, PaperInk, true);
         Stretch(subTxt.rectTransform);
 
-        MakeToonButton(titlePanel.transform, "MAIN", 0f, -665f, 840f, 138f, AttackBtn, AttackShadow, 58, StartStage);
+        // Tactile Paper "MAIN" button + record strip in bottom tray
+        MakePaperButton(tray.transform, "MAIN", 0f, 82f, 840f, 134f, AttackBtnFill, AttackBtnBorder, Color.white, 56, StartStage);
 
-        var recPill = Panel(titlePanel.transform, PanelBg, 22f);
-        recPill.raycastTarget = false;
-        Place(recPill.rectTransform, 0f, -815f, 840f, 72f);
-        titleRecordText = MakeText(recPill.transform, "", 28, FormulaBlue, false);
+        var recCard = MakePaperBox(tray.transform, PaperCard, PaperBorder, 16f, 4f, -6f);
+        recCard.raycastTarget = false;
+        Place(recCard.transform.parent.GetComponent<RectTransform>(), 0f, -66f, 840f, 70f);
+        titleRecordText = MakeText(recCard.transform, "", 28, PaperInkSoft, true);
         Stretch(titleRecordText.rectTransform, 16f);
-    }
-
-    void BuildTitleCandi(Transform parent, float cx, float cy)
-    {
-        var candi = new GameObject("TitleCandi", typeof(RectTransform)).GetComponent<RectTransform>();
-        candi.SetParent(parent, false);
-        Place(candi, cx, cy, 460f, 320f);
-
-        float[] widths = { 420f, 300f, 200f };
-        float[] heights = { 84f, 76f, 66f };
-        float y = -80f;
-        for (int i = 0; i < widths.Length; i++)
-        {
-            var tier = FramedToon(candi, Hex(0xdeb98a), OutlineDark, Color.clear, 18f, 0f, y, widths[i], heights[i], 8f, 0f, true);
-            tier.raycastTarget = false;
-            y += heights[i] - 10f;
-        }
-        var dome = FramedToon(candi, Hex(0xdeb98a), OutlineDark, Color.clear, 40f, 0f, y - 6f, 108f, 84f, 8f, 0f, true);
-        dome.raycastTarget = false;
-
-        var door = FramedToon(candi, Hex(0x5a3a2a), OutlineDark, Color.clear, 30f, 0f, -94f, 72f, 84f, 6f, 0f, false);
-        door.raycastTarget = false;
     }
 
     void BuildBattlePanel()
@@ -1137,8 +1255,8 @@ public class BattleGame : MonoBehaviour
         vlg.childControlHeight = true;
         vlg.childForceExpandWidth = true;
         vlg.childForceExpandHeight = false;
-        vlg.spacing = 12f;
-        vlg.padding = new RectOffset(0, 0, 0, 18);
+        vlg.spacing = 10f;
+        vlg.padding = new RectOffset(0, 0, 8, 16);
 
         BuildTopBar(battlePanel.transform);
         BuildArena(battlePanel.transform);
@@ -1149,56 +1267,65 @@ public class BattleGame : MonoBehaviour
 
     void BuildTopBar(Transform parent)
     {
-        var bar = MakeImage(parent, square, TopBarBg);
-        var le = bar.gameObject.AddComponent<LayoutElement>();
-        le.preferredHeight = 114f;
-        le.minHeight = 104f;
+        var barWrap = new GameObject("TopBarWrap", typeof(RectTransform));
+        barWrap.transform.SetParent(parent, false);
+        var le = barWrap.AddComponent<LayoutElement>();
+        le.preferredHeight = 116f;
+        le.minHeight = 108f;
 
-        var hlg = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding = new RectOffset(24, 24, 14, 14);
-        hlg.spacing = 18f;
+        var barPad = barWrap.AddComponent<HorizontalLayoutGroup>();
+        barPad.padding = new RectOffset(24, 24, 2, 2);
+        barPad.childControlWidth = true;
+        barPad.childControlHeight = true;
+
+        var barCard = MakePaperBox(barWrap.transform, PaperCard, PaperBorder, 18f, 5f, -7f);
+
+        var hlg = barCard.gameObject.AddComponent<HorizontalLayoutGroup>();
+        hlg.padding = new RectOffset(22, 22, 12, 12);
+        hlg.spacing = 16f;
         hlg.childControlWidth = true;
         hlg.childControlHeight = true;
         hlg.childForceExpandHeight = true;
 
         var leftCol = new GameObject("PlayerHpCol", typeof(RectTransform));
-        leftCol.transform.SetParent(bar.transform, false);
+        leftCol.transform.SetParent(barCard.transform, false);
         leftCol.AddComponent<LayoutElement>().flexibleWidth = 1f;
         var leftV = leftCol.AddComponent<VerticalLayoutGroup>();
         leftV.spacing = 6f;
         leftV.childControlWidth = true;
         leftV.childControlHeight = true;
 
-        playerHpLabel = MakeText(leftCol.transform, "KAMU 100/100", 30, HeroHpText, true);
+        playerHpLabel = MakeText(leftCol.transform, "KAMU 100/100", 29, HeroHpText, true);
         playerHpLabel.alignment = TextAnchor.MiddleLeft;
-        playerHpLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
-        playerBarFill = MakeHpBar(leftCol.transform, HeroHpFill);
+        playerHpLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+        playerBarFill = MakePaperHpBar(leftCol.transform, HeroHpFill);
 
-        stageLabel = MakeText(bar.transform, "BAB 1 JAWA\n1 / 3", 28, Gold, true);
+        stageLabel = MakeText(barCard.transform, "BAB 1 JAWA\n1 / 3", 27, PaperInk, true);
+        stageLabel.lineSpacing = 0.95f;
         var centerLe = stageLabel.gameObject.AddComponent<LayoutElement>();
-        centerLe.preferredWidth = 220f;
+        centerLe.preferredWidth = 200f;
         centerLe.flexibleWidth = 0f;
 
         var rightCol = new GameObject("EnemyHpCol", typeof(RectTransform));
-        rightCol.transform.SetParent(bar.transform, false);
+        rightCol.transform.SetParent(barCard.transform, false);
         rightCol.AddComponent<LayoutElement>().flexibleWidth = 1f;
         var rightV = rightCol.AddComponent<VerticalLayoutGroup>();
         rightV.spacing = 6f;
         rightV.childControlWidth = true;
         rightV.childControlHeight = true;
 
-        enemyHpLabel = MakeText(rightCol.transform, "TUYUL 40/40", 30, EnemyHpText, true);
+        enemyHpLabel = MakeText(rightCol.transform, "TUYUL 40/40", 29, EnemyHpText, true);
         enemyHpLabel.alignment = TextAnchor.MiddleRight;
-        enemyHpLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 38f;
-        enemyBarFill = MakeHpBar(rightCol.transform, EnemyHpFill);
+        enemyHpLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+        enemyBarFill = MakePaperHpBar(rightCol.transform, EnemyHpFill);
     }
 
-    Image MakeHpBar(Transform parent, Color fillColor)
+    Image MakePaperHpBar(Transform parent, Color fillColor)
     {
-        var track = Panel(parent, BarTrack, 14f);
+        var track = MakeSlicedPaper(parent, paperBarSprite, HpTrackDark, 10f);
         track.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
 
-        var fill = PanelGrad(track.transform, fillColor, 12f);
+        var fill = MakeSlicedPaper(track.transform, paperBarSprite, fillColor, 8f);
         var rt = fill.rectTransform;
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
@@ -1213,263 +1340,113 @@ public class BattleGame : MonoBehaviour
         arenaGo.transform.SetParent(parent, false);
         arenaRect = arenaGo.GetComponent<RectTransform>();
         var le = arenaGo.AddComponent<LayoutElement>();
-        le.preferredHeight = 470f;
-        le.minHeight = 390f;
+        le.preferredHeight = 504f;
+        le.minHeight = 420f;
         le.flexibleHeight = 1f;
 
-        var sky = MakeImage(arenaRect, skyGradSprite, Color.white);
-        sky.raycastTarget = false;
-        Stretch(sky.rectTransform);
+        // 5-Layer Paper Diorama: Layers 1..4 behind characters
+        for (int i = 0; i < 4; i++)
+            battleBgLayers[i] = CreateArenaLayer(arenaRect, i, Color.white);
 
-        var sunHalo = MakeImage(arenaRect, circle, new Color(1f, 0.96f, 0.81f, 0.42f));
-        sunHalo.raycastTarget = false;
-        Place(sunHalo.rectTransform, 270f, 130f, 195f, 195f);
-        var sun = MakeImage(arenaRect, circle, Hex(0xfff6cf));
-        sun.raycastTarget = false;
-        Place(sun.rectTransform, 270f, 130f, 108f, 108f);
+        // Characters layer between bg_4_tanah and bg_5_depan (foreground palms stay IN FRONT!)
+        arenaCharsLayer = new GameObject("CharactersLayer", typeof(RectTransform)).GetComponent<RectTransform>();
+        arenaCharsLayer.SetParent(arenaRect, false);
+        Stretch(arenaCharsLayer);
 
-        MakeCloud(arenaRect, -330f, 145f, 1.0f);
-        MakeCloud(arenaRect, 395f, 168f, 0.72f);
+        // Hero at x = 26%, Enemy at x = 74%, feet grounded neatly so even tall Buto jurus fits 100% inside arena
+        heroAnchor = MakeGroundAnchor(arenaCharsLayer, "HeroAnchor", 0.26f, 78f);
+        heroPuppet = InstantiatePaperPuppet(heroPaperPrefab, heroAnchor, 1.0f);
 
-        // Volcano smoke puffs above the mountain peak.
-        MakePuff(arenaRect, 18f, 94f, 34f);
-        MakePuff(arenaRect, 48f, 126f, 44f);
-        MakePuff(arenaRect, 90f, 160f, 54f);
+        enemyAnchor = MakeGroundAnchor(arenaCharsLayer, "EnemyAnchor", 0.74f, 78f);
+        enemyPuppets[0] = InstantiatePaperPuppet(tuyulPaperPrefab, enemyAnchor, 1.0f);
+        enemyPuppets[1] = InstantiatePaperPuppet(genderuwoPaperPrefab, enemyAnchor, 0.94f);
+        enemyPuppets[2] = InstantiatePaperPuppet(butoPaperPrefab, enemyAnchor, 0.84f);
+        for (int i = 0; i < enemyPuppets.Length; i++)
+            if (enemyPuppets[i] != null) enemyPuppets[i].gameObject.SetActive(i == 0);
+        activeEnemyPuppet = enemyPuppets[0];
 
-        var mtn = MakeImage(arenaRect, mtnSprite, Color.white);
-        mtn.raycastTarget = false;
-        Place(mtn.rectTransform, 12f, -32f, 560f, 250f);
+        // Layer 5 (foreground coconut trees) IN FRONT of Hero & Enemy!
+        battleBgLayers[4] = CreateArenaLayer(arenaRect, 4, Color.white);
 
-        var hillL = MakeImage(arenaRect, circle, Hex(0x7cc06a));
-        hillL.raycastTarget = false;
-        Place(hillL.rectTransform, -260f, -210f, 820f, 340f);
-        var hillR = MakeImage(arenaRect, circle, Hex(0x69b25c));
-        hillR.raycastTarget = false;
-        Place(hillR.rectTransform, 260f, -215f, 860f, 340f);
+        // Thin paper cut frame lines top & bottom of diorama window
+        MakeDividerLine(arenaRect, true);
+        MakeDividerLine(arenaRect, false);
 
-        // Background small trees + foreground stylized trees matching Page 1.
-        BuildTree(arenaRect, -310f, -40f, 0.56f);
-        BuildTree(arenaRect, 305f, -45f, 0.52f);
-        BuildBattleCandi(arenaRect);
-        BuildTree(arenaRect, -455f, 5f, 1.0f);
-        BuildTree(arenaRect, 455f, 15f, 1.08f);
+        // FX Layer above Layer 5 (reaction bubble, floating damage, intermission ribbon)
+        arenaFxLayer = new GameObject("ArenaFxLayer", typeof(RectTransform)).GetComponent<RectTransform>();
+        arenaFxLayer.SetParent(arenaRect, false);
+        Stretch(arenaFxLayer);
 
-        var ground = MakeImage(arenaRect, square, Hex(0x5fa84d));
-        ground.raycastTarget = false;
-        Place(ground.rectTransform, 0f, -198f, 1200f, 158f);
-
-        var path = MakeImage(arenaRect, pathSprite, Hex(0xebd09a));
-        path.raycastTarget = false;
-        Place(path.rectTransform, 0f, -198f, 250f, 155f);
-
-        // Two small decorative path stones.
-        MakeStone(arenaRect, -175f, -192f, 46f, 26f);
-        MakeStone(arenaRect, 195f, -198f, 40f, 22f);
-
-        var heroShadow = MakeImage(arenaRect, circle, new Color(0.1f, 0.16f, 0.06f, 0.35f));
-        heroShadow.raycastTarget = false;
-        Place(heroShadow.rectTransform, -285f, -184f, 200f, 38f);
-        var enemyShadow = MakeImage(arenaRect, circle, new Color(0.1f, 0.16f, 0.06f, 0.35f));
-        enemyShadow.raycastTarget = false;
-        Place(enemyShadow.rectTransform, 280f, -184f, 206f, 40f);
-
-        // Hero on left
-        var rootGo = new GameObject("HeroPlaceholder", typeof(RectTransform));
-        rootGo.transform.SetParent(arenaRect, false);
-        heroRoot = rootGo.GetComponent<RectTransform>();
-        heroBasePos = new Vector2(-285f, -50f);
-        Place(heroRoot, heroBasePos.x, heroBasePos.y, 240f, 280f);
-        heroBody = BuildHeroRigParts(heroRoot, 1.0f);
-
-        // Enemy RenderTexture on right
-        var enemyGo = new GameObject("EnemySlot", typeof(RectTransform));
-        enemyGo.transform.SetParent(arenaRect, false);
-        enemySlot = enemyGo.GetComponent<RectTransform>();
-        Place(enemySlot, 280f, -40f, 340f, 340f);
-
-        if (enemyRig != null)
-        {
-            var raw = enemyGo.AddComponent<RawImage>();
-            raw.texture = enemyRt;
-            raw.raycastTarget = false;
-        }
-        else
-        {
-            var fb = MakeImage(enemySlot, circle, Color.white);
-            enemyFallbackBody = fb.rectTransform;
-            Place(enemyFallbackBody, 0f, -20f, 220f, 220f);
-        }
-
-        // Reaction bubble above hero
-        var bubbleImg = Panel(arenaRect, Color.white, 26f);
-        bubbleImg.raycastTarget = false;
-        var bShadow = bubbleImg.gameObject.AddComponent<Shadow>();
-        bShadow.effectColor = Hex(0xc8b89a);
-        bShadow.effectDistance = new Vector2(0f, -7f);
-        reactionBubble = bubbleImg.rectTransform;
-        Place(reactionBubble, -260f, 130f, 270f, 70f);
-        reactionText = MakeText(reactionBubble, "Mantap!", 36, Ink, true);
+        // Paper reaction speech tag above Hero
+        var bubble = MakePaperBox(arenaFxLayer, PaperCard, PaperBorder, 18f, 5f, -6f);
+        bubble.raycastTarget = false;
+        reactionBubble = bubble.transform.parent.GetComponent<RectTransform>();
+        Place(reactionBubble, -250f, 155f, 260f, 68f);
+        reactionText = MakeText(bubble.transform, "Mantap!", 36, PaperInk, true);
         Stretch(reactionText.rectTransform);
         reactionBubble.gameObject.SetActive(false);
 
-        // Intermission banner
-        var bannerImg = FramedToon(arenaRect, PanelBg, Gold, PanelShadow, 24f, 0f, 20f, 640f, 94f, 6f, 8f, false);
-        bannerRect = bannerImg.transform.parent.GetComponent<RectTransform>();
-        bannerText = MakeText(bannerImg.transform, "", 40, DamageYellow, true);
+        // Intermission paper ribbon banner
+        var interRibbon = BuildPaperRibbon(arenaFxLayer, 0f, 20f, 620f, 92f, PaperCard, RibbonTailRed);
+        bannerRect = interRibbon.root;
+        bannerText = MakeText(interRibbon.body.transform, "", 38, PaperInk, true);
         Stretch(bannerText.rectTransform);
         bannerRect.gameObject.SetActive(false);
     }
 
-    void MakePuff(Transform parent, float x, float y, float size)
+    RectTransform CreateArenaLayer(Transform parent, int idx, Color tint)
     {
-        var p = MakeImage(parent, circle, new Color(0.94f, 0.95f, 0.99f, 0.88f));
-        p.raycastTarget = false;
-        Place(p.rectTransform, x, y, size, size);
-    }
-
-    void MakeStone(Transform parent, float x, float y, float w, float h)
-    {
-        var s = MakeImage(parent, rounded, Hex(0xa6abbc));
-        s.raycastTarget = false;
-        Place(s.rectTransform, x, y, w, h);
-    }
-
-    void BuildTree(Transform parent, float x, float y, float scale)
-    {
-        var t = new GameObject("Tree", typeof(RectTransform)).GetComponent<RectTransform>();
-        t.SetParent(parent, false);
-        Place(t, x, y, 160f * scale, 260f * scale);
-
-        var trunk = MakeImage(t, square, Hex(0x6a4a32));
-        trunk.raycastTarget = false;
-        Place(trunk.rectTransform, 0f, -70f * scale, 22f * scale, 165f * scale);
-
-        var trunkDark = MakeImage(t, square, Hex(0x4f3624));
-        trunkDark.raycastTarget = false;
-        Place(trunkDark.rectTransform, 5.5f * scale, -70f * scale, 11f * scale, 165f * scale);
-
-        var crown = MakeImage(t, treeCrownSprite, Color.white);
-        crown.raycastTarget = false;
-        Place(crown.rectTransform, 0f, 45f * scale, 165f * scale, 165f * scale);
-    }
-
-    void MakeCloud(Transform parent, float x, float y, float scale)
-    {
-        var g = new GameObject("Cloud", typeof(RectTransform)).GetComponent<RectTransform>();
-        g.SetParent(parent, false);
-        Place(g, x, y, 160f * scale, 60f * scale);
-        var c1 = MakeImage(g, circle, new Color(1f, 1f, 1f, 0.92f));
-        c1.raycastTarget = false;
-        Place(c1.rectTransform, -20f * scale, 0f, 120f * scale, 46f * scale);
-        var c2 = MakeImage(g, circle, new Color(1f, 1f, 1f, 0.92f));
-        c2.raycastTarget = false;
-        Place(c2.rectTransform, 25f * scale, 12f * scale, 84f * scale, 52f * scale);
-    }
-
-    void BuildBattleCandi(Transform parent)
-    {
-        var candi = new GameObject("Candi", typeof(RectTransform)).GetComponent<RectTransform>();
-        candi.SetParent(parent, false);
-        Place(candi, 0f, -60f, 270f, 200f);
-
-        float[] widths = { 230f, 182f, 138f, 98f, 62f };
-        for (int i = 0; i < widths.Length; i++)
-        {
-            float y = -62f + i * 26f;
-            var front = MakeImage(candi, square, Hex(0xd6ad80));
-            front.raycastTarget = false;
-            Place(front.rectTransform, -4f, y, widths[i], 28f);
-
-            var topEdge = MakeImage(candi, square, Hex(0xecd0a6));
-            topEdge.raycastTarget = false;
-            Place(topEdge.rectTransform, -4f, y + 12f, widths[i], 5f);
-
-            var side = MakeImage(candi, square, Hex(0x9a7154));
-            side.raycastTarget = false;
-            Place(side.rectTransform, widths[i] * 0.5f + 2f, y + 2f, 14f, 28f);
-        }
-        var spire = MakeImage(candi, circle, Hex(0xd6ad80));
-        spire.raycastTarget = false;
-        Place(spire.rectTransform, -4f, 64f, 44f, 52f);
-
-        var door = MakeImage(candi, rounded, Hex(0x5a3a2a));
-        door.raycastTarget = false;
-        Place(door.rectTransform, -4f, -52f, 30f, 46f);
-    }
-
-    RectTransform BuildHeroRigParts(Transform parent, float scale)
-    {
-        var bodyGo = new GameObject("HeroBody", typeof(RectTransform));
-        bodyGo.transform.SetParent(parent, false);
-        var body = bodyGo.GetComponent<RectTransform>();
-        body.pivot = new Vector2(0.5f, 0f);
-        Place(body, 0f, -120f * scale, 240f * scale, 260f * scale);
-
-        // Feet + legs
-        MakeHeroPart(body, circle, Hex(0x4a3030), -22f * scale, 10f * scale, 40f * scale, 20f * scale);
-        MakeHeroPart(body, circle, Hex(0x4a3030), 22f * scale, 10f * scale, 40f * scale, 20f * scale);
-        MakeHeroPart(body, rounded, Hex(0xdfa170), -22f * scale, 34f * scale, 26f * scale, 46f * scale);
-        MakeHeroPart(body, rounded, Hex(0xdfa170), 22f * scale, 34f * scale, 26f * scale, 46f * scale);
-        // Sarung hijau + golden batik dots
-        MakeHeroPart(body, roundedGrad, Hex(0x36ad76), 0f, 72f * scale, 112f * scale, 64f * scale);
-        MakeDot(body, Gold, -28f * scale, 70f * scale, 9f * scale);
-        MakeDot(body, Gold, 0f, 62f * scale, 9f * scale);
-        MakeDot(body, Gold, 28f * scale, 72f * scale, 9f * scale);
-        // Baju putih + sabuk
-        MakeHeroPart(body, roundedGrad, Hex(0xf8f5ef), 0f, 120f * scale, 112f * scale, 66f * scale);
-        MakeHeroPart(body, square, Hex(0x9a6232), 0f, 92f * scale, 108f * scale, 16f * scale);
-        MakeHeroPart(body, circle, Gold, 0f, 92f * scale, 20f * scale, 20f * scale);
-        // Keris + glow
-        var kGlow = MakeImage(body, circle, new Color(1f, 0.9f, 0.54f, 0.45f));
-        kGlow.raycastTarget = false;
-        PlaceBottom(kGlow.rectTransform, 88f * scale, 158f * scale, 52f * scale, 52f * scale);
-        var keris = MakeHeroPart(body, rounded, Hex(0xe8eef8), 86f * scale, 152f * scale, 16f * scale, 82f * scale);
-        keris.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -18f);
-        MakeHeroPart(body, circle, Gold, 72f * scale, 118f * scale, 22f * scale, 22f * scale);
-        // Udeng tail behind head
-        var tail = MakeHeroPart(body, rounded, Hex(0xd4353d), -62f * scale, 214f * scale, 34f * scale, 24f * scale);
-        tail.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 24f);
-        // Head + highlight
-        MakeHeroPart(body, circle, Hex(0xf0bd8c), 0f, 198f * scale, 124f * scale, 124f * scale);
-        // Udeng merah + gold band
-        MakeHeroPart(body, roundedGrad, Hex(0xdf3b44), 0f, 240f * scale, 124f * scale, 52f * scale);
-        MakeHeroPart(body, square, Gold, 0f, 220f * scale, 112f * scale, 10f * scale);
-        // Eyes with white shine, cheeks, smile
-        MakeDot(body, OutlineDark, 15f * scale, 194f * scale, 17f * scale, 23f * scale);
-        MakeDot(body, OutlineDark, 42f * scale, 196f * scale, 17f * scale, 23f * scale);
-        MakeDot(body, Color.white, 18f * scale, 199f * scale, 6f * scale);
-        MakeDot(body, Color.white, 45f * scale, 201f * scale, 6f * scale);
-        MakeDot(body, new Color(1f, 0.54f, 0.48f, 0.62f), 4f * scale, 173f * scale, 22f * scale, 13f * scale);
-        MakeDot(body, new Color(1f, 0.54f, 0.48f, 0.62f), 50f * scale, 176f * scale, 18f * scale, 12f * scale);
-        MakeDot(body, Hex(0x7a2a2a), 29f * scale, 169f * scale, 22f * scale, 11f * scale);
-
-        return body;
-    }
-
-    Image MakeHeroPart(Transform parent, Sprite sp, Color fill, float x, float y, float w, float h)
-    {
-        var img = MakeImage(parent, sp, fill);
+        var img = MakeImage(parent, arenaLayerSprites != null && idx < arenaLayerSprites.Length ? arenaLayerSprites[idx] : square, tint);
+        img.name = "BgLayer_" + (idx + 1);
         img.raycastTarget = false;
-        if (sp == rounded || sp == roundedGrad) { img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 2.2f; }
-        PlaceBottom(img.rectTransform, x, y, w, h);
-        var ol = img.gameObject.AddComponent<Outline>();
-        ol.effectColor = OutlineDark;
-        ol.effectDistance = new Vector2(4f, -4f);
-        return img;
-    }
-
-    void MakeDot(Transform parent, Color c, float x, float y, float w, float h = -1f)
-    {
-        var img = MakeImage(parent, circle, c);
-        img.raycastTarget = false;
-        PlaceBottom(img.rectTransform, x, y, w, h < 0f ? w : h);
-    }
-
-    static void PlaceBottom(RectTransform rt, float x, float y, float w, float h)
-    {
+        var rt = img.rectTransform;
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
-        rt.anchoredPosition = new Vector2(x, y);
-        rt.sizeDelta = new Vector2(w, h);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(1108f, 738f);
+        return rt;
+    }
+
+    RectTransform MakeGroundAnchor(Transform parent, string name, float xNorm, float yFromBottom)
+    {
+        var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = new Vector2(xNorm, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, yFromBottom);
+        rt.sizeDelta = new Vector2(10f, 10f);
+        return rt;
+    }
+
+    PaperPuppet InstantiatePaperPuppet(GameObject prefab, RectTransform anchor, float scale)
+    {
+        if (prefab == null)
+        {
+            Debug.LogWarning("PaperPuppet prefab belum terpasang di BattleGame.");
+            return null;
+        }
+        var go = Instantiate(prefab, anchor);
+        go.name = prefab.name;
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.localScale = Vector3.one * scale;
+        var p = go.GetComponent<PaperPuppet>();
+        if (p != null) p.EnsureHierarchy();
+        return p;
+    }
+
+    void MakeDividerLine(Transform parent, bool top)
+    {
+        var line = MakeImage(parent, square, PaperBorder);
+        line.raycastTarget = false;
+        var rt = line.rectTransform;
+        rt.anchorMin = new Vector2(0f, top ? 1f : 0f);
+        rt.anchorMax = new Vector2(1f, top ? 1f : 0f);
+        rt.pivot = new Vector2(0.5f, top ? 1f : 0f);
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(0f, 4f);
     }
 
     void BuildMiddleSection(Transform parent)
@@ -1477,83 +1454,110 @@ public class BattleGame : MonoBehaviour
         var mid = new GameObject("MiddleSection", typeof(RectTransform));
         mid.transform.SetParent(parent, false);
         var vlg = mid.AddComponent<VerticalLayoutGroup>();
-        vlg.padding = new RectOffset(32, 32, 4, 4);
-        vlg.spacing = 12f;
+        vlg.padding = new RectOffset(28, 28, 2, 4);
+        vlg.spacing = 10f;
         vlg.childControlWidth = true;
         vlg.childControlHeight = true;
         vlg.childForceExpandWidth = true;
         vlg.childForceExpandHeight = false;
 
-        var intentWrap = PanelGrad(mid.transform, PanelBg, 22f);
+        // Intent / enemy telegraph cardstock panel
+        var intentWrap = MakePaperBox(mid.transform, PaperCard, PaperBorder, 16f, 5f, -7f);
         intentPanelBg = intentWrap;
-        intentWrap.gameObject.AddComponent<LayoutElement>().preferredHeight = 76f;
-        var sh = intentWrap.gameObject.AddComponent<Shadow>();
-        sh.effectColor = PanelShadow;
-        sh.effectDistance = new Vector2(0f, -8f);
+        intentWrap.transform.parent.gameObject.AddComponent<LayoutElement>().preferredHeight = 70f;
 
         var intentH = intentWrap.gameObject.AddComponent<HorizontalLayoutGroup>();
-        intentH.padding = new RectOffset(26, 26, 10, 10);
-        intentH.spacing = 16f;
+        intentH.padding = new RectOffset(24, 24, 8, 8);
+        intentH.spacing = 14f;
         intentH.childControlWidth = true;
         intentH.childControlHeight = true;
         intentH.childForceExpandWidth = false;
 
-        intentNameText = MakeText(intentWrap.transform, "TUYUL", 34, EnemyHpText, true);
+        intentNameText = MakeText(intentWrap.transform, "TUYUL", 32, EnemyHpText, true);
         intentNameText.alignment = TextAnchor.MiddleLeft;
-        intentNameText.gameObject.AddComponent<LayoutElement>().preferredWidth = 220f;
+        intentNameText.gameObject.AddComponent<LayoutElement>().preferredWidth = 215f;
 
-        intentAtkText = MakeText(intentWrap.transform, "Cakar 5", 32, Color.white, false);
+        intentAtkText = MakeText(intentWrap.transform, "Cakar 5", 30, PaperInk, false);
         intentAtkText.alignment = TextAnchor.MiddleLeft;
-        intentAtkText.gameObject.AddComponent<LayoutElement>().preferredWidth = 190f;
+        intentAtkText.gameObject.AddComponent<LayoutElement>().preferredWidth = 175f;
 
-        intentTelegraphText = MakeText(intentWrap.transform, "Curi huruf dalam 2", 32, Gold, true);
+        intentTelegraphText = MakeText(intentWrap.transform, "Curi huruf dalam 2", 30, TelegraphWarn, true);
         intentTelegraphText.alignment = TextAnchor.MiddleRight;
         intentTelegraphText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        var wordRow = new GameObject("WordRow", typeof(RectTransform));
-        wordRow.transform.SetParent(mid.transform, false);
-        wordRowRect = wordRow.GetComponent<RectTransform>();
-        wordRow.AddComponent<LayoutElement>().preferredHeight = 82f;
+        // Word preview cardstock strip
+        var wordCard = MakePaperBox(mid.transform, PaperCardAlt, PaperBorder, 16f, 4f, -6f);
+        wordRowRect = wordCard.transform.parent.GetComponent<RectTransform>();
+        wordRowRect.gameObject.AddComponent<LayoutElement>().preferredHeight = 78f;
 
-        var wordH = wordRow.AddComponent<HorizontalLayoutGroup>();
-        wordH.spacing = 16f;
+        var wordH = wordCard.gameObject.AddComponent<HorizontalLayoutGroup>();
+        wordH.padding = new RectOffset(20, 14, 6, 6);
+        wordH.spacing = 12f;
         wordH.childAlignment = TextAnchor.MiddleCenter;
         wordH.childControlWidth = true;
         wordH.childControlHeight = true;
         wordH.childForceExpandWidth = false;
 
-        wordDisplayText = MakeText(wordRow.transform, "", 58, Color.white, true);
+        wordDisplayText = MakeText(wordCard.transform, "", 54, PaperInk, true);
         wordDisplayText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-        formulaText = MakeText(wordRow.transform, "", 32, FormulaBlue, false);
-        formulaText.gameObject.AddComponent<LayoutElement>().preferredWidth = 180f;
+        formulaText = MakeText(wordCard.transform, "", 29, PaperInkSoft, true);
+        formulaText.gameObject.AddComponent<LayoutElement>().preferredWidth = 172f;
 
-        damagePreviewText = MakeText(wordRow.transform, "", 56, DamageYellow, true);
-        damagePreviewText.gameObject.AddComponent<LayoutElement>().preferredWidth = 96f;
+        damagePreviewText = MakeText(wordCard.transform, "", 52, EnemyHpText, true);
+        damagePreviewText.gameObject.AddComponent<LayoutElement>().preferredWidth = 86f;
 
-        undoButton = MakeInlineButton(wordRow.transform, "Hapus", 126f, 64f, Hex(0x355c82), PanelShadow, 26, OnUndo);
+        undoButton = MakeInlinePaperButton(wordCard.transform, "Hapus", 122f, 58f, MenuBtnFill, PaperBorder, PaperInk, 25, OnUndo);
 
-        logText = MakeText(mid.transform, "", 26, new Color(0.82f, 0.91f, 1f, 0.85f), false);
-        logText.gameObject.AddComponent<LayoutElement>().preferredHeight = 36f;
+        logText = MakeText(mid.transform, "", 24, PaperInkSoft, false);
+        logText.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
 
+        // 3 Pusaka cardstock slots (static preview — out of TASK-004 gameplay scope)
         var pusakaRow = new GameObject("PusakaRow", typeof(RectTransform));
         pusakaRow.transform.SetParent(mid.transform, false);
-        pusakaRow.AddComponent<LayoutElement>().preferredHeight = 64f;
+        pusakaRow.AddComponent<LayoutElement>().preferredHeight = 72f;
         var pH = pusakaRow.AddComponent<HorizontalLayoutGroup>();
-        pH.spacing = 18f;
+        pH.spacing = 16f;
         pH.childControlWidth = true;
         pH.childControlHeight = true;
         pH.childForceExpandWidth = true;
-        for (int i = 0; i < 3; i++)
-        {
-            var slot = Panel(pusakaRow.transform, Hex(0x1a3856), 20f);
-            slot.raycastTarget = false;
-            var ol = slot.gameObject.AddComponent<Outline>();
-            ol.effectColor = Hex(0x3c6a94);
-            ol.effectDistance = new Vector2(2f, -2f);
-            var lbl = MakeText(slot.transform, $"Pusaka {i + 1} (Segera)", 24, Hex(0x8fb2d4), false);
-            Stretch(lbl.rectTransform);
-        }
+
+        BuildPusakaSlot(pusakaRow.transform, kerisIconSprite, "Keris", "Segera");
+        BuildPusakaSlot(pusakaRow.transform, gongIconSprite, "Gong", "Segera");
+
+        var emptySlot = MakeImage(pusakaRow.transform, dashedSlotSprite, PaperBorder);
+        emptySlot.raycastTarget = false;
+        var emptyLbl = MakeText(emptySlot.transform, "Pusaka 3", 24, PaperInkSoft, true);
+        Stretch(emptyLbl.rectTransform);
+    }
+
+    void BuildPusakaSlot(Transform parent, Sprite iconSprite, string title, string subtitle)
+    {
+        var slot = MakePaperBox(parent, PaperCard, PaperBorder, 14f, 4f, -6f);
+        slot.raycastTarget = false;
+
+        var h = slot.gameObject.AddComponent<HorizontalLayoutGroup>();
+        h.padding = new RectOffset(14, 12, 8, 8);
+        h.spacing = 10f;
+        h.childAlignment = TextAnchor.MiddleLeft;
+        h.childControlWidth = true;
+        h.childControlHeight = true;
+        h.childForceExpandWidth = false;
+        h.childForceExpandHeight = false;
+
+        var icon = MakeImage(slot.transform, iconSprite, Color.white);
+        icon.raycastTarget = false;
+        var ile = icon.gameObject.AddComponent<LayoutElement>();
+        ile.preferredWidth = 48f;
+        ile.preferredHeight = 48f;
+
+        var txt = MakeText(slot.transform, $"{title}\n<color=#6c5038>{subtitle}</color>", 23, PaperInk, true);
+        txt.supportRichText = true;
+        txt.alignment = TextAnchor.MiddleLeft;
+        txt.lineSpacing = 0.90f;
+        var tle = txt.gameObject.AddComponent<LayoutElement>();
+        tle.flexibleWidth = 1f;
+        tle.preferredHeight = 52f;
     }
 
     void BuildGridSection(Transform parent)
@@ -1561,14 +1565,14 @@ public class BattleGame : MonoBehaviour
         var holder = new GameObject("GridHolder", typeof(RectTransform));
         holder.transform.SetParent(parent, false);
         var le = holder.AddComponent<LayoutElement>();
-        le.preferredHeight = 755f;
-        le.minHeight = 680f;
+        le.preferredHeight = 688f;
+        le.minHeight = 678f;
 
         var boardRt = new GameObject("Board4x4", typeof(RectTransform)).GetComponent<RectTransform>();
         boardRt.SetParent(holder.transform, false);
-        Place(boardRt, 0f, 0f, 796f, 756f);
+        Place(boardRt, 0f, 0f, 764f, 676f);
 
-        const float tileW = 180f, tileH = 170f, gap = 24f;
+        const float tileW = 176f, tileH = 154f, gap = 19f;
         for (int i = 0; i < Battle.Size; i++)
         {
             int idx = i;
@@ -1584,16 +1588,18 @@ public class BattleGame : MonoBehaviour
             Place(rt, x, y, tileW, tileH);
             tileGroups[i] = tileRoot.GetComponent<CanvasGroup>();
 
-            var depth = Panel(tileRoot.transform, TileShadow, 26f);
-            depth.raycastTarget = false;
-            var dRt = depth.rectTransform;
-            dRt.anchorMin = Vector2.zero;
-            dRt.anchorMax = Vector2.one;
-            dRt.offsetMin = new Vector2(0f, -11f);
-            dRt.offsetMax = new Vector2(0f, -11f);
-            tileDepths[i] = depth;
+            // Stacked paper drop shadow to bottom-right (+5, -9 px)
+            var shadow = MakeSlicedPaper(tileRoot.transform, paperCardFlatSprite, PaperShadow, 20f);
+            shadow.raycastTarget = false;
+            var sRt = shadow.rectTransform;
+            sRt.anchorMin = Vector2.zero;
+            sRt.anchorMax = Vector2.one;
+            sRt.offsetMin = new Vector2(5f, -9f);
+            sRt.offsetMax = new Vector2(5f, -9f);
+            tileShadows[i] = shadow;
 
-            var face = PanelGrad(tileRoot.transform, TileCream, 26f);
+            // Thick cream cardstock tile with brown cut border & top-left highlight lip
+            var face = MakeSlicedPaper(tileRoot.transform, paperCardSprite, PaperTile, 20f);
             Stretch(face.rectTransform);
             tileFaces[i] = face;
 
@@ -1603,16 +1609,23 @@ public class BattleGame : MonoBehaviour
             btn.onClick.AddListener(() => OnTile(idx));
             tiles[i] = btn;
 
-            var letterTxt = MakeText(face.rectTransform, "", 92, Ink, true);
+            // Cut-paper special icon (Fire flame / Heal leaf / Brass padlock)
+            var spIcon = MakeImage(face.rectTransform, fireFlameSprite, Color.white);
+            spIcon.raycastTarget = false;
+            spIcon.preserveAspect = true;
+            spIcon.gameObject.SetActive(false);
+            tileSpecialIcons[i] = spIcon;
+
+            var letterTxt = MakeText(face.rectTransform, "", 90, PaperInk, true);
             Stretch(letterTxt.rectTransform);
             tileLetters[i] = letterTxt;
 
-            var valTxt = MakeText(face.rectTransform, "", 30, ValueInk, true);
+            var valTxt = MakeText(face.rectTransform, "", 29, PaperInkSoft, true);
             valTxt.alignment = TextAnchor.LowerRight;
             Stretch(valTxt.rectTransform, 14f);
             tileValues[i] = valTxt;
 
-            var badgeTxt = MakeText(face.rectTransform, "", 24, Ink, true);
+            var badgeTxt = MakeText(face.rectTransform, "", 24, PaperInk, true);
             badgeTxt.alignment = TextAnchor.UpperLeft;
             Stretch(badgeTxt.rectTransform, 12f);
             tileBadges[i] = badgeTxt;
@@ -1623,127 +1636,167 @@ public class BattleGame : MonoBehaviour
     {
         var row = new GameObject("ActionButtons", typeof(RectTransform));
         row.transform.SetParent(parent, false);
-        row.AddComponent<LayoutElement>().preferredHeight = 128f;
+        row.AddComponent<LayoutElement>().preferredHeight = 122f;
 
         var hlg = row.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding = new RectOffset(32, 32, 6, 8);
-        hlg.spacing = 22f;
+        hlg.padding = new RectOffset(28, 28, 4, 8);
+        hlg.spacing = 20f;
         hlg.childControlWidth = true;
         hlg.childControlHeight = true;
         hlg.childForceExpandWidth = false;
         hlg.childForceExpandHeight = true;
 
-        shuffleButton = MakeInlineButton(row.transform, "Acak", 220f, 114f, ShuffleBtn, ShuffleShadow, 42, OnShuffle);
+        shuffleButton = MakeInlinePaperButton(row.transform, "Acak", 216f, 110f, ShuffleBtnFill, ShuffleBtnBorder, PaperCard, 40, OnShuffle);
 
-        attackButton = MakeInlineButton(row.transform, "SERANG!", 0f, 114f, AttackBtn, AttackShadow, 54, OnAttack);
+        attackButton = MakeInlinePaperButton(row.transform, "SERANG!", 0f, 110f, AttackBtnFill, AttackBtnBorder, PaperCard, 52, OnAttack);
         attackButton.GetComponent<LayoutElement>().flexibleWidth = 1f;
         attackGroup = attackButton.gameObject.AddComponent<CanvasGroup>();
 
-        var menuBtn = MakeInlineButton(row.transform, "", 124f, 114f, PanelBg, PanelShadow, 36, () => TogglePause(true));
+        var menuBtn = MakeInlinePaperButton(row.transform, "", 120f, 110f, MenuBtnFill, PaperBorder, PaperInk, 36, () => TogglePause(true));
+        var menuFace = menuBtn.transform.Find("Face");
         for (int i = -1; i <= 1; i++)
         {
-            var line = Panel(menuBtn.transform, Color.white, 4f);
+            var line = MakeImage(menuFace != null ? menuFace : menuBtn.transform, square, PaperInk);
             line.raycastTarget = false;
-            Place(line.rectTransform, 0f, i * 20f, 52f, 9f);
+            Place(line.rectTransform, 0f, i * 19f, 48f, 8f);
         }
     }
 
     void BuildResultPanel()
     {
-        resultBackdrop = MakeImage(safeRoot, bgGradSprite, Color.white);
-        resultPanel = resultBackdrop.gameObject;
-        resultPanel.name = "ResultPanel";
-        Stretch(resultBackdrop.rectTransform);
+        var root = new GameObject("ResultPanel", typeof(RectTransform), typeof(RectMask2D));
+        root.transform.SetParent(safeRoot, false);
+        Stretch(root.GetComponent<RectTransform>());
+        resultPanel = root;
 
-        // Win decorative elements: gold banner + 3 toon stars (Page 5 feel).
-        winVisuals = new GameObject("WinVisuals", typeof(RectTransform));
-        winVisuals.transform.SetParent(resultPanel.transform, false);
-        Stretch(winVisuals.GetComponent<RectTransform>());
+        resultPaperBg = MakeTiledPaperBg(root.transform, "ResultPaperBg", PaperBgCream);
 
-        var sunburst = MakeImage(winVisuals.transform, sunburstSprite, new Color(0.55f, 0.80f, 1f, 0.14f));
-        sunburst.raycastTarget = false;
-        Place(sunburst.rectTransform, 0f, 440f, 1480f, 1480f);
+        // Top paper diorama header strip (anchorMin.y = 0.63 -> clean space below for subtitle & TIPS!)
+        var topScene = new GameObject("ResultDiorama", typeof(RectTransform), typeof(RectMask2D)).GetComponent<RectTransform>();
+        topScene.SetParent(root.transform, false);
+        topScene.anchorMin = new Vector2(0f, 0.63f);
+        topScene.anchorMax = new Vector2(1f, 1f);
+        topScene.offsetMin = Vector2.zero;
+        topScene.offsetMax = Vector2.zero;
 
-        var winBanner = FramedToon(winVisuals.transform, BannerYellow, OutlineDark, OutlineDark, 40f, 0f, 650f, 660f, 152f, 12f, 14f, true);
-        winBanner.raycastTarget = false;
+        // Stretch Layer 1 sky cleanly to top edge so there is zero strip above the sky!
+        var resSky = MakeImage(topScene, arenaLayerSprites != null && arenaLayerSprites.Length > 0 ? arenaLayerSprites[0] : square, Color.white);
+        resSky.name = "ResBgLayer_1_Sky";
+        resSky.raycastTarget = false;
+        Stretch(resSky.rectTransform);
+        resultBgLayers[0] = resSky;
+        resultBgLayerRts[0] = null;
 
-        BuildStar(winVisuals.transform, -170f, 455f, 115f, -10f);
-        BuildStar(winVisuals.transform, 0f, 485f, 146f, 0f);
-        BuildStar(winVisuals.transform, 170f, 455f, 115f, 10f);
-
-        // Lose decorative elements: night crescent moon + stars (Page 6 feel).
-        loseVisuals = new GameObject("LoseVisuals", typeof(RectTransform));
-        loseVisuals.transform.SetParent(resultPanel.transform, false);
-        Stretch(loseVisuals.GetComponent<RectTransform>());
-
-        var moon = MakeImage(loseVisuals.transform, moonSprite, Hex(0xf2ebc4));
-        moon.raycastTarget = false;
-        Place(moon.rectTransform, 270f, 665f, 175f, 175f);
-
-        Vector2[] starDots = { new Vector2(-360, 740), new Vector2(-190, 810), new Vector2(110, 790), new Vector2(400, 560), new Vector2(-390, 510) };
-        foreach (var p in starDots)
+        for (int i = 1; i < 4; i++)
         {
-            var dot = MakeImage(loseVisuals.transform, circle, new Color(1f, 1f, 1f, 0.78f));
-            dot.raycastTarget = false;
-            Place(dot.rectTransform, p.x, p.y, 12f, 12f);
+            resultBgLayerRts[i] = CreateArenaLayer(topScene, i, Color.white);
+            resultBgLayers[i] = resultBgLayerRts[i].GetComponent<Image>();
         }
 
-        // Shared title + subtitle.
-        resultTitleText = MakeText(resultPanel.transform, "MENANG!", 88, OutlineDark, true);
-        Place(resultTitleText.rectTransform, 0f, 650f, 780f, 140f);
+        // Paper Hero centered in diorama (celebrating with keris up on Win, seated KO on Lose!)
+        var resHeroAnchor = MakeGroundAnchor(topScene, "ResultHeroAnchor", 0.5f, 68f);
+        resultHeroPuppet = InstantiatePaperPuppet(heroPaperPrefab, resHeroAnchor, 0.96f);
 
-        resultSubText = MakeText(resultPanel.transform, "", 34, Color.white, false);
-        Place(resultSubText.rectTransform, 0f, 345f, 880f, 90f);
+        resultBgLayerRts[4] = CreateArenaLayer(topScene, 4, Color.white);
+        resultBgLayers[4] = resultBgLayerRts[4].GetComponent<Image>();
+        MakeDividerLine(topScene, false);
 
-        // Contextual tip card shown on Lose screen (Page 6).
-        var tipCard = PanelGrad(resultPanel.transform, Hex(0x232a4c), 24f);
+        // Win decorative elements: 3 cut-paper gold stars
+        winVisuals = new GameObject("WinVisuals", typeof(RectTransform));
+        winVisuals.transform.SetParent(root.transform, false);
+        Stretch(winVisuals.GetComponent<RectTransform>());
+        BuildPaperStar(winVisuals.transform, -165f, 668f, 96f, -10f);
+        BuildPaperStar(winVisuals.transform, 0f, 692f, 118f, 0f);
+        BuildPaperStar(winVisuals.transform, 165f, 668f, 96f, 10f);
+
+        // Lose decorative elements: night patch covering daytime sun + cut-paper cream crescent moon + paper stars
+        loseVisuals = new GameObject("LoseVisuals", typeof(RectTransform));
+        loseVisuals.transform.SetParent(root.transform, false);
+        Stretch(loseVisuals.GetComponent<RectTransform>());
+
+        var sunCover = MakeImage(loseVisuals.transform, circle, Hex(0x4b5c78));
+        sunCover.raycastTarget = false;
+        Place(sunCover.rectTransform, 286f, 825f, 220f, 220f);
+
+        var moonShadow = MakeImage(loseVisuals.transform, moonPaperSprite, PaperShadow);
+        moonShadow.raycastTarget = false;
+        Place(moonShadow.rectTransform, 326f, 704f, 146f, 146f);
+        var moon = MakeImage(loseVisuals.transform, moonPaperSprite, PaperCard);
+        moon.raycastTarget = false;
+        Place(moon.rectTransform, 320f, 712f, 146f, 146f);
+
+        Vector2[] starDots = { new Vector2(-360, 770), new Vector2(-210, 825), new Vector2(115, 760), new Vector2(410, 580), new Vector2(-395, 580) };
+        foreach (var p in starDots)
+        {
+            var dot = MakeImage(loseVisuals.transform, starPaperSprite, PaperCard);
+            dot.raycastTarget = false;
+            Place(dot.rectTransform, p.x, p.y, 26f, 26f);
+        }
+
+        // Paper Ribbon Title ("MENANG!" / "Yah, kalah...")
+        var ribbon = BuildPaperRibbon(root.transform, 0f, 822f, 640f, 120f, PaperCard, RibbonTailRed);
+        resultRibbonBody = ribbon.body;
+        resultRibbonTailL = ribbon.tailL;
+        resultRibbonTailR = ribbon.tailR;
+        resultTitleText = MakeText(ribbon.body.transform, "MENANG!", 70, PaperInk, true);
+        Stretch(resultTitleText.rectTransform, 12f);
+
+        resultSubText = MakeText(root.transform, "", 32, PaperInk, true);
+        Place(resultSubText.rectTransform, 0f, 118f, 920f, 64f);
+
+        // Contextual paper TIPS card shown on Lose screen
+        var tipCard = MakePaperBox(root.transform, PaperCard, PaperBorder, 18f, 6f, -8f);
         tipCard.raycastTarget = false;
-        loseTipsBox = tipCard.gameObject;
-        Place(tipCard.rectTransform, 0f, 185f, 880f, 165f);
-        var tipHeader = MakeText(tipCard.transform, "TIPS", 28, Gold, true);
+        loseTipsBox = tipCard.transform.parent.gameObject;
+        Place(tipCard.transform.parent.GetComponent<RectTransform>(), 0f, 80f, 880f, 146f);
+
+        var tipHeader = MakeText(tipCard.transform, "TIPS", 27, TelegraphWarn, true);
         tipHeader.alignment = TextAnchor.UpperLeft;
-        Stretch(tipHeader.rectTransform, 24f);
-        loseTipText = MakeText(tipCard.transform, "", 28, Color.white, false);
+        Stretch(tipHeader.rectTransform, 20f);
+
+        loseTipText = MakeText(tipCard.transform, "", 27, PaperInk, false);
         loseTipText.alignment = TextAnchor.LowerLeft;
         var tipRt = loseTipText.rectTransform;
         tipRt.anchorMin = Vector2.zero;
         tipRt.anchorMax = Vector2.one;
-        tipRt.offsetMin = new Vector2(24f, 18f);
-        tipRt.offsetMax = new Vector2(-24f, -54f);
+        tipRt.offsetMin = new Vector2(22f, 16f);
+        tipRt.offsetMax = new Vector2(-22f, -48f);
 
-        // Stats card (two-column alignment matching Page 5).
-        var statsCard = FramedToon(resultPanel.transform, PanelBg, PanelShadow, PanelShadow, 28f, 0f, -105f, 880f, 355f, 6f, 10f, true);
-        resultStatsLeft = MakeText(statsCard.transform, "", 34, FormulaBlue, false);
+        // Two-column paper stats card
+        var statsCard = MakePaperBox(root.transform, PaperCard, PaperBorder, 20f, 6f, -9f);
+        Place(statsCard.transform.parent.GetComponent<RectTransform>(), 0f, -182f, 880f, 336f);
+
+        resultStatsLeft = MakeText(statsCard.transform, "", 32, PaperInkSoft, false);
         resultStatsLeft.alignment = TextAnchor.MiddleLeft;
         resultStatsLeft.lineSpacing = 1.24f;
         var lRt = resultStatsLeft.rectTransform;
         lRt.anchorMin = new Vector2(0f, 0f); lRt.anchorMax = new Vector2(0.6f, 1f);
-        lRt.offsetMin = new Vector2(36f, 20f); lRt.offsetMax = new Vector2(0f, -20f);
+        lRt.offsetMin = new Vector2(36f, 18f); lRt.offsetMax = new Vector2(0f, -18f);
 
-        resultStatsRight = MakeText(statsCard.transform, "", 36, DamageYellow, true);
+        resultStatsRight = MakeText(statsCard.transform, "", 34, PaperInk, true);
         resultStatsRight.alignment = TextAnchor.MiddleRight;
         resultStatsRight.lineSpacing = 1.24f;
         var rRt = resultStatsRight.rectTransform;
         rRt.anchorMin = new Vector2(0.55f, 0f); rRt.anchorMax = new Vector2(1f, 1f);
-        rRt.offsetMin = new Vector2(0f, 20f); rRt.offsetMax = new Vector2(-36f, -20f);
+        rRt.offsetMin = new Vector2(0f, 18f); rRt.offsetMax = new Vector2(-36f, -18f);
 
-        resultRecordText = MakeText(resultPanel.transform, "", 30, Gold, true);
-        Place(resultRecordText.rectTransform, 0f, -345f, 880f, 64f);
+        resultRecordText = MakeText(root.transform, "", 29, PaperInk, true);
+        Place(resultRecordText.rectTransform, 0f, -402f, 880f, 56f);
 
-        var retryBtn = MakeToonButton(resultPanel.transform, "Main lagi", 0f, -490f, 760f, 128f, AttackBtn, AttackShadow, 48, StartStage);
+        var retryBtn = MakePaperButton(root.transform, "Main lagi", 0f, -526f, 760f, 120f, AttackBtnFill, AttackBtnBorder, PaperCard, 46, StartStage);
         resultRetryLabel = retryBtn.GetComponentInChildren<Text>();
 
-        MakeToonButton(resultPanel.transform, "Ke judul", 0f, -645f, 760f, 110f, PanelBg, PanelShadow, 42, ShowTitle);
+        MakePaperButton(root.transform, "Ke judul", 0f, -668f, 760f, 106f, MenuBtnFill, PaperBorder, PaperInk, 40, ShowTitle);
     }
 
-    void BuildStar(Transform parent, float x, float y, float size, float rot)
+    void BuildPaperStar(Transform parent, float x, float y, float size, float rot)
     {
-        var bg = MakeImage(parent, starSprite, OutlineDark);
-        bg.raycastTarget = false;
-        Place(bg.rectTransform, x, y, size + 14f, size + 14f);
-        bg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
+        var sh = MakeImage(parent, starPaperSprite, PaperShadow);
+        sh.raycastTarget = false;
+        Place(sh.rectTransform, x + 5f, y - 7f, size, size);
+        sh.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
 
-        var fg = MakeImage(parent, starSprite, DamageYellow);
+        var fg = MakeImage(parent, starPaperSprite, GoldPaper);
         fg.raycastTarget = false;
         Place(fg.rectTransform, x, y, size, size);
         fg.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
@@ -1751,114 +1804,151 @@ public class BattleGame : MonoBehaviour
 
     void BuildPausePanel()
     {
-        pausePanel = MakeImage(safeRoot, square, new Color(0.04f, 0.08f, 0.14f, 0.78f)).gameObject;
+        pausePanel = MakeImage(safeRoot, square, new Color(0.16f, 0.10f, 0.06f, 0.72f)).gameObject;
         pausePanel.name = "PausePanel";
         Stretch(pausePanel.GetComponent<RectTransform>());
 
-        var card = FramedToon(pausePanel.transform, PanelBg, OutlineDark, PanelShadow, 32f, 0f, 0f, 760f, 660f, 10f, 12f, true);
+        var card = MakePaperBox(pausePanel.transform, PaperCard, PaperBorder, 24f, 8f, -11f);
+        Place(card.transform.parent.GetComponent<RectTransform>(), 0f, 0f, 760f, 650f);
 
-        var title = MakeText(card.transform, "Jeda", 68, DamageYellow, true);
-        Place(title.rectTransform, 0f, 215f, 680f, 96f);
+        var title = MakeText(card.transform, "Jeda", 66, PaperInk, true);
+        Place(title.rectTransform, 0f, 215f, 680f, 92f);
 
-        MakeToonButton(card.transform, "Lanjut", 0f, 75f, 520f, 114f, AttackBtn, AttackShadow, 46, () => TogglePause(false));
-        MakeToonButton(card.transform, "Ulang Stage", 0f, -65f, 520f, 114f, ShuffleBtn, ShuffleShadow, 44, StartStage);
-        MakeToonButton(card.transform, "Ke Judul", 0f, -205f, 520f, 114f, DangerBtn, DangerShadow, 44, ShowTitle);
+        MakePaperButton(card.transform, "Lanjut", 0f, 75f, 520f, 112f, AttackBtnFill, AttackBtnBorder, PaperCard, 44, () => TogglePause(false));
+        MakePaperButton(card.transform, "Ulang Stage", 0f, -65f, 520f, 112f, ShuffleBtnFill, ShuffleBtnBorder, PaperCard, 42, StartStage);
+        MakePaperButton(card.transform, "Ke Judul", 0f, -205f, 520f, 112f, DangerBtnFill, DangerBtnBorder, PaperCard, 42, ShowTitle);
     }
 
-    Button MakeInlineButton(Transform parent, string label, float width, float height, Color fill, Color depthCol, int fontSize, UnityEngine.Events.UnityAction onClick)
+    // ------------------------------------------------------------------------
+    // PAPER UI WIDGET BUILDERS
+    // ------------------------------------------------------------------------
+
+    struct RibbonParts { public RectTransform root; public Image body, tailL, tailR; }
+
+    RibbonParts BuildPaperRibbon(Transform parent, float x, float y, float w, float h, Color bodyCol, Color tailCol)
     {
-        var go = new GameObject("Btn_" + (string.IsNullOrEmpty(label) ? "Icon" : label), typeof(RectTransform));
+        var root = new GameObject("PaperRibbon", typeof(RectTransform)).GetComponent<RectTransform>();
+        root.SetParent(parent, false);
+        Place(root, x, y, w, h);
+
+        float tailW = 84f;
+        float tailH = h * 0.78f;
+
+        // Left & right forked paper tails with drop shadow
+        var tailLSh = MakeImage(root, ribbonTailLeftSprite, PaperShadow);
+        tailLSh.raycastTarget = false;
+        Place(tailLSh.rectTransform, -w * 0.5f - tailW * 0.25f + 5f, -12f, tailW, tailH);
+
+        var tailL = MakeImage(root, ribbonTailLeftSprite, tailCol);
+        tailL.raycastTarget = false;
+        Place(tailL.rectTransform, -w * 0.5f - tailW * 0.25f, -5f, tailW, tailH);
+
+        var tailRSh = MakeImage(root, ribbonTailRightSprite, PaperShadow);
+        tailRSh.raycastTarget = false;
+        Place(tailRSh.rectTransform, w * 0.5f + tailW * 0.25f + 5f, -12f, tailW, tailH);
+
+        var tailR = MakeImage(root, ribbonTailRightSprite, tailCol);
+        tailR.raycastTarget = false;
+        Place(tailR.rectTransform, w * 0.5f + tailW * 0.25f, -5f, tailW, tailH);
+
+        // Main cream cardstock band in front
+        var body = MakePaperBox(root, bodyCol, PaperBorder, 10f, 6f, -9f);
+        Stretch(body.transform.parent.GetComponent<RectTransform>());
+
+        return new RibbonParts { root = root, body = body, tailL = tailL, tailR = tailR };
+    }
+
+    // Cardstock box with short warm-brown shadow (+shX, shY) and cut border + lit top-left lip
+    Image MakePaperBox(Transform parent, Color fill, Color borderTint, float radius, float shX, float shY)
+    {
+        var wrap = new GameObject("PaperCard", typeof(RectTransform));
+        wrap.transform.SetParent(parent, false);
+
+        var shadow = MakeSlicedPaper(wrap.transform, paperCardFlatSprite, PaperShadow, radius);
+        shadow.raycastTarget = false;
+        var sRt = shadow.rectTransform;
+        sRt.anchorMin = Vector2.zero;
+        sRt.anchorMax = Vector2.one;
+        sRt.offsetMin = new Vector2(shX, shY);
+        sRt.offsetMax = new Vector2(shX, shY);
+
+        var face = MakeSlicedPaper(wrap.transform, paperCardSprite, fill, radius);
+        face.name = "Face";
+        Stretch(face.rectTransform);
+        return face;
+    }
+
+    Button MakeInlinePaperButton(Transform parent, string label, float width, float height, Color fill, Color borderCol, Color textCol, int fontSize, UnityEngine.Events.UnityAction onClick)
+    {
+        var go = new GameObject("PaperBtn_" + (string.IsNullOrEmpty(label) ? "Icon" : label), typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var le = go.AddComponent<LayoutElement>();
         if (width > 0f) le.preferredWidth = width;
         le.preferredHeight = height;
 
-        var depth = Panel(go.transform, depthCol, 24f);
-        depth.raycastTarget = false;
-        var dRt = depth.rectTransform;
-        dRt.anchorMin = Vector2.zero;
-        dRt.anchorMax = Vector2.one;
-        dRt.offsetMin = new Vector2(0f, -10f);
-        dRt.offsetMax = new Vector2(0f, -10f);
+        return WirePaperButton(go, label, fill, textCol, fontSize, 18f, new Vector2(5f, -7f), onClick);
+    }
 
-        var face = PanelGrad(go.transform, fill, 24f);
+    Button MakePaperButton(Transform parent, string label, float x, float y, float w, float h, Color fill, Color borderCol, Color textCol, int fontSize, UnityEngine.Events.UnityAction onClick)
+    {
+        var go = new GameObject("PaperBtn_" + label, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        Place(go.GetComponent<RectTransform>(), x, y, w, h);
+
+        return WirePaperButton(go, label, fill, textCol, fontSize, 20f, new Vector2(6f, -9f), onClick);
+    }
+
+    Button WirePaperButton(GameObject go, string label, Color fill, Color textCol, int fontSize, float radius, Vector2 shadowOffset, UnityEngine.Events.UnityAction onClick)
+    {
+        var shadow = MakeSlicedPaper(go.transform, paperCardFlatSprite, PaperShadowStrong, radius);
+        shadow.raycastTarget = false;
+        var sRt = shadow.rectTransform;
+        sRt.anchorMin = Vector2.zero;
+        sRt.anchorMax = Vector2.one;
+        sRt.offsetMin = shadowOffset;
+        sRt.offsetMax = shadowOffset;
+
+        var face = MakeSlicedPaper(go.transform, paperCardSprite, fill, radius);
+        face.name = "Face";
         Stretch(face.rectTransform);
 
         var b = go.AddComponent<Button>();
+        b.transition = Selectable.Transition.None;
         b.targetGraphic = face;
-        b.onClick.AddListener(() => { StartCoroutine(Pop(go.transform, 1.06f)); onClick(); });
+        b.onClick.AddListener(() => onClick());
+
+        var press = go.AddComponent<PaperButtonPress>();
+        press.faceRect = face.rectTransform;
+        press.shadowRect = sRt;
+        press.restShadowOffset = shadowOffset;
+        press.pressedFaceShift = new Vector2(shadowOffset.x * 0.55f, shadowOffset.y * 0.55f);
 
         if (!string.IsNullOrEmpty(label))
         {
-            var txt = MakeText(face.rectTransform, label, fontSize, Color.white, true);
-            var sh = txt.gameObject.AddComponent<Shadow>();
-            sh.effectColor = depthCol;
-            sh.effectDistance = new Vector2(0f, -4f);
+            var txt = MakeText(face.rectTransform, label, fontSize, textCol, true);
             Stretch(txt.rectTransform);
         }
         return b;
     }
 
-    Button MakeToonButton(Transform parent, string label, float x, float y, float w, float h, Color fill, Color depthCol, int fontSize, UnityEngine.Events.UnityAction onClick)
+    RawImage MakeTiledPaperBg(Transform parent, string name, Color tint)
     {
-        var go = new GameObject("Btn_" + label, typeof(RectTransform));
+        var go = new GameObject(name, typeof(RectTransform), typeof(RawImage));
         go.transform.SetParent(parent, false);
-        Place(go.GetComponent<RectTransform>(), x, y, w, h);
-
-        var depth = Panel(go.transform, depthCol, 28f);
-        depth.raycastTarget = false;
-        var dRt = depth.rectTransform;
-        dRt.anchorMin = Vector2.zero;
-        dRt.anchorMax = Vector2.one;
-        dRt.offsetMin = new Vector2(0f, -12f);
-        dRt.offsetMax = new Vector2(0f, -12f);
-
-        var face = PanelGrad(go.transform, fill, 28f);
-        Stretch(face.rectTransform);
-
-        var b = go.AddComponent<Button>();
-        b.targetGraphic = face;
-        b.onClick.AddListener(() => { StartCoroutine(Pop(go.transform, 1.05f)); onClick(); });
-
-        var txt = MakeText(face.rectTransform, label, fontSize, Color.white, true);
-        var sh = txt.gameObject.AddComponent<Shadow>();
-        sh.effectColor = depthCol;
-        sh.effectDistance = new Vector2(0f, -4f);
-        Stretch(txt.rectTransform);
-        return b;
+        var raw = go.GetComponent<RawImage>();
+        raw.texture = paperTileTex;
+        raw.color = tint;
+        raw.uvRect = new Rect(0f, 0f, 4.5f, 8f);
+        raw.raycastTarget = false;
+        Stretch(raw.rectTransform);
+        return raw;
     }
 
-    Image FramedToon(Transform parent, Color fill, Color outlineCol, Color shadowCol, float radius, float x, float y, float w, float h, float thick, float drop, bool gradientFill)
+    Image MakeSlicedPaper(Transform parent, Sprite sp, Color c, float radius)
     {
-        var frame = Panel(parent, outlineCol, radius);
-        Place(frame.rectTransform, x, y, w, h);
-        if (drop > 0f && shadowCol.a > 0f)
-        {
-            var sh = frame.gameObject.AddComponent<Shadow>();
-            sh.effectColor = shadowCol;
-            sh.effectDistance = new Vector2(0f, -drop);
-        }
-
-        var inner = gradientFill
-            ? PanelGrad(frame.rectTransform, fill, Mathf.Max(4f, radius - thick))
-            : Panel(frame.rectTransform, fill, Mathf.Max(4f, radius - thick));
-        Stretch(inner.rectTransform, thick);
-        return inner;
-    }
-
-    Image Panel(Transform parent, Color c, float radius)
-    {
-        var img = MakeImage(parent, rounded, c);
+        var img = MakeImage(parent, sp, c);
         img.type = Image.Type.Sliced;
-        img.pixelsPerUnitMultiplier = 32f / Mathf.Max(2f, radius);
-        return img;
-    }
-
-    Image PanelGrad(Transform parent, Color c, float radius)
-    {
-        var img = MakeImage(parent, roundedGrad, c);
-        img.type = Image.Type.Sliced;
-        img.pixelsPerUnitMultiplier = 32f / Mathf.Max(2f, radius);
+        img.pixelsPerUnitMultiplier = 22f / Mathf.Max(4f, radius);
         return img;
     }
 
@@ -1907,127 +1997,222 @@ public class BattleGame : MonoBehaviour
     static Color Hex(int rgb) =>
         new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
 
-    static Sprite MakeRounded(int n, int r, bool verticalShade)
+    // ------------------------------------------------------------------------
+    // ONE-TIME PROCEDURAL PAPER SPRITES
+    // ------------------------------------------------------------------------
+
+    // Seamless 256x256 warm cardstock fibre tile (created once at Start)
+    static Texture2D MakePaperTileTexture(int n)
     {
-        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Repeat,
+            filterMode = FilterMode.Bilinear
+        };
+        var rng = new System.Random(1337);
+        var buf = new Color[n * n];
+        for (int i = 0; i < buf.Length; i++)
+        {
+            float g = 0.975f + (float)(rng.NextDouble() * 0.045 - 0.022);
+            buf[i] = new Color(g, g * 0.992f, g * 0.978f, 1f);
+        }
+        // Soft subtle paper fibres (warm short strokes)
+        for (int f = 0; f < 420; f++)
+        {
+            float x0 = (float)rng.NextDouble() * n;
+            float y0 = (float)rng.NextDouble() * n;
+            float ang = (float)(rng.NextDouble() * Mathf.PI);
+            float len = 6f + (float)rng.NextDouble() * 14f;
+            float delta = rng.NextDouble() > 0.5 ? -0.028f : 0.020f;
+            int steps = Mathf.CeilToInt(len);
+            for (int s = 0; s <= steps; s++)
+            {
+                int px = (Mathf.RoundToInt(x0 + Mathf.Cos(ang) * s) % n + n) % n;
+                int py = (Mathf.RoundToInt(y0 + Mathf.Sin(ang) * s) % n + n) % n;
+                int idx = py * n + px;
+                var c = buf[idx];
+                c.r = Mathf.Clamp01(c.r + delta);
+                c.g = Mathf.Clamp01(c.g + delta * 0.95f);
+                c.b = Mathf.Clamp01(c.b + delta * 0.85f);
+                buf[idx] = c;
+            }
+        }
+        tex.SetPixels(buf);
+        tex.Apply();
+        return tex;
+    }
+
+    // 9-slice cardstock sprite: thin warm-brown cut edge (#6a4524) + top-left lit lip + subtle paper tooth
+    static Sprite MakePaperCardSprite(int n, int r, bool withBorderAndLip)
+    {
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        var rng = new System.Random(42);
+        Color border = new Color(0.45f, 0.30f, 0.16f, 1f);
         for (int y = 0; y < n; y++)
         {
             float v = y / (float)(n - 1);
-            float shade = verticalShade ? Mathf.Lerp(0.84f, 1.0f, v) : 1f;
             for (int x = 0; x < n; x++)
             {
+                float u = x / (float)(n - 1);
                 var p = new Vector2(Mathf.Clamp(x + 0.5f, r, n - r), Mathf.Clamp(y + 0.5f, r, n - r));
-                float a = Mathf.Clamp01(r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), p) + 0.5f);
-                tex.SetPixel(x, y, new Color(shade, shade, shade, a));
+                float distIn = r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), p);
+                float alpha = Mathf.Clamp01(distIn + 0.5f);
+                if (alpha <= 0.001f) { tex.SetPixel(x, y, Color.clear); continue; }
+
+                if (!withBorderAndLip)
+                {
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                    continue;
+                }
+
+                // Subtle cardstock shade (lit from top-left) + micro paper grain
+                float grain = (float)(rng.NextDouble() * 0.032 - 0.016);
+                float lightBias = Mathf.Lerp(0.95f, 1.015f, (v * 0.65f + (1f - u) * 0.35f));
+                float bodyV = Mathf.Clamp01(lightBias + grain);
+                Color col = new Color(bodyV, bodyV, bodyV, alpha);
+
+                if (distIn < 3.0f)
+                {
+                    // Warm cut edge
+                    col = new Color(border.r, border.g, border.b, alpha);
+                }
+                else if (distIn < 6.2f && (y > n - 9 || x < 9))
+                {
+                    // Pale paper lip highlight on top-left cut edge only!
+                    col = new Color(1f, 0.995f, 0.98f, alpha);
+                }
+                else if (distIn < 5.5f && (y < 8 || x > n - 8))
+                {
+                    // Gentle bottom-right thickness bevel
+                    col = new Color(0.86f, 0.83f, 0.79f, alpha);
+                }
+                tex.SetPixel(x, y, col);
             }
         }
         tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f, 100, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+        int b = r + 6;
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
     }
 
-    static Sprite MakeRadialRounded(int n, int r, Color inner, Color outer)
+    static Sprite MakeRibbonTailSprite(int w, int h, bool leftSide)
     {
-        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
-        var center = new Vector2(n * 0.4f, n * 0.68f);
-        float maxDist = n * 0.72f;
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-            {
-                var p = new Vector2(Mathf.Clamp(x + 0.5f, r, n - r), Mathf.Clamp(y + 0.5f, r, n - r));
-                float a = Mathf.Clamp01(r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), p) + 0.5f);
-                float t = Mathf.Clamp01(Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), center) / maxDist);
-                Color col = Color.Lerp(inner, outer, t);
-                col.a = a;
-                tex.SetPixel(x, y, col);
-            }
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
-    }
-
-    static Sprite MakeGradient(Color top, Color bottom)
-    {
-        var tex = new Texture2D(1, 2) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        tex.SetPixel(0, 0, bottom);
-        tex.SetPixel(0, 1, top);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, 1, 2), Vector2.one * 0.5f);
-    }
-
-    static Sprite MakeThreeStopGradient(Color top, Color mid, Color bottom)
-    {
-        var tex = new Texture2D(1, 3) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-        tex.SetPixel(0, 0, bottom);
-        tex.SetPixel(0, 1, mid);
-        tex.SetPixel(0, 2, top);
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, 1, 3), Vector2.one * 0.5f);
-    }
-
-    static Sprite MakeCircle(int n)
-    {
-        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
-        float r = n / 2f;
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-                tex.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(r, r)))));
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
-    }
-
-    // Two-tone volcano silhouette matching the mockup mountain.
-    static Sprite MakeMountainSprite(int w, int h)
-    {
-        var tex = new Texture2D(w, h) { wrapMode = TextureWrapMode.Clamp };
-        Color leftTop = Hex(0x6f78bf), leftBot = Hex(0xa9b8e8);
-        Color rightTop = Hex(0x5a62a8), rightBot = Hex(0x8896cf);
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
         for (int y = 0; y < h; y++)
         {
-            float vy = y / (float)(h - 1);
-            float half = Mathf.Lerp(w * 0.48f, w * 0.045f, vy);
-            float cx = w * 0.5f;
-            float ridge = cx + Mathf.Lerp(w * 0.14f, 0f, vy);
+            float v = Mathf.Abs((y / (float)(h - 1)) - 0.5f) * 2f; // 0 at vertical middle, 1 at top/bottom
             for (int x = 0; x < w; x++)
             {
-                float d = half - Mathf.Abs(x - cx);
-                float a = Mathf.Clamp01(d);
-                Color col = x > ridge ? Color.Lerp(rightBot, rightTop, vy) : Color.Lerp(leftBot, leftTop, vy);
-                col.a = a;
-                tex.SetPixel(x, y, col);
+                float u = x / (float)(w - 1); // 0 left, 1 right
+                float edge = leftSide ? (0.34f * (1f - v)) : (1f - 0.34f * (1f - v));
+                bool inside = leftSide ? (u >= edge) : (u <= edge);
+                bool border = y < 3 || y >= h - 3 || (leftSide ? (u >= edge && u < edge + 0.07f) : (u <= edge && u > edge - 0.07f));
+                if (!inside) { tex.SetPixel(x, y, Color.clear); continue; }
+                float shade = Mathf.Lerp(0.84f, 1.0f, leftSide ? (1f - u) : u);
+                tex.SetPixel(x, y, border ? new Color(0.45f, 0.28f, 0.16f, 1f) : new Color(shade, shade, shade, 1f));
             }
         }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, w, h), Vector2.one * 0.5f);
     }
 
-    // Seven-sided faceted green canopy matching the stylized toon trees in Page 1.
-    static Sprite MakeTreeCrownSprite(int n)
+    // Two-layer cut-paper flame icon for Fire tiles (warm orange outer + cream-yellow inner, brown cut edge)
+    static Sprite MakePaperFlameSprite(int n)
     {
-        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
-        float r = n * 0.46f;
-        Vector2 c = new Vector2(n * 0.5f, n * 0.5f);
-        Color[] wedges = { Hex(0x8fd45e), Hex(0x6fbf4e), Hex(0x4f9e3e), Hex(0x3c8034), Hex(0x4f9e3e), Hex(0x6fbf4e), Hex(0x8fd45e) };
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        Color outer = Hex(0xff9f38), inner = Hex(0xfff0a8), edge = PaperBorder;
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
-                Vector2 d = new Vector2(x + 0.5f, y + 0.5f) - c;
-                float ang = Mathf.Atan2(d.y, d.x);
-                float sector = (Mathf.PI * 2f) / 7f;
-                float local = Mathf.Abs(((ang + Mathf.PI * 2f + Mathf.PI * 0.5f) % sector) - sector * 0.5f);
-                float polyR = r * Mathf.Cos(sector * 0.5f) / Mathf.Cos(local);
-                float a = Mathf.Clamp01(polyR - d.magnitude + 0.5f);
-                int idx = Mathf.FloorToInt(((ang + Mathf.PI * 2.5f) % (Mathf.PI * 2f)) / sector) % 7;
-                Color col = wedges[idx];
-                col.a = a;
-                tex.SetPixel(x, y, col);
+                float u = (x / (float)(n - 1)) * 2f - 1f;
+                float v = (y / (float)(n - 1));
+                float taper = Mathf.Pow(1f - Mathf.Clamp01(v), 0.7f);
+                float bend = Mathf.Sin(v * Mathf.PI) * 0.14f;
+                float wOut = 0.72f * taper * Mathf.Sqrt(Mathf.Clamp01(v * 3.4f));
+                float dOut = Mathf.Abs(u - bend) - wOut;
+                float wIn = 0.38f * Mathf.Pow(1f - Mathf.Clamp01(v * 1.25f), 0.75f) * Mathf.Sqrt(Mathf.Clamp01(v * 4.5f));
+                float dIn = Mathf.Abs(u - bend * 0.6f) - wIn;
+                if (v < 0.08f || v > 0.94f || dOut > 0.08f) tex.SetPixel(x, y, Color.clear);
+                else if (dOut > 0f) tex.SetPixel(x, y, edge);
+                else if (dIn < 0f && v > 0.14f && v < 0.68f) tex.SetPixel(x, y, inner);
+                else tex.SetPixel(x, y, outer);
             }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
     }
 
-    static Sprite MakeStarSprite(int n)
+    // Cut-paper leaf + cross icon for Heal tiles
+    static Sprite MakePaperLeafSprite(int n)
     {
-        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
-        float outerR = n * 0.46f, innerR = n * 0.22f;
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        Color fill = Hex(0xd8f2be), plus = Hex(0x3a6f2e), edge = PaperBorder;
+        Vector2 c = new Vector2(n * 0.5f, n * 0.5f);
+        float r = n * 0.40f;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                Vector2 d = new Vector2(x + 0.5f, y + 0.5f) - c;
+                float dist = d.magnitude;
+                if (dist > r + 3.5f) { tex.SetPixel(x, y, Color.clear); continue; }
+                if (dist > r) { tex.SetPixel(x, y, edge); continue; }
+                bool onPlus = (Mathf.Abs(d.x) < n * 0.085f && Mathf.Abs(d.y) < n * 0.24f) ||
+                              (Mathf.Abs(d.y) < n * 0.085f && Mathf.Abs(d.x) < n * 0.24f);
+                tex.SetPixel(x, y, onPlus ? plus : fill);
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
+    }
+
+    // Cut-paper brass padlock icon matching Genderuwo's padlock for Locked tiles!
+    static Sprite MakePaperPadlockSprite(int n)
+    {
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        Color brass = Hex(0xdca642), brassLit = Hex(0xf2cb72), shackle = Hex(0x9c7c48), edge = PaperInk;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)(n - 1);
+                float v = y / (float)(n - 1);
+                // U-shackle in top half (v 0.52..0.90)
+                float dx = u - 0.5f, dy = v - 0.58f;
+                float rSh = Mathf.Sqrt(dx * dx + dy * dy);
+                bool inShackle = v >= 0.52f && rSh <= 0.26f && rSh >= 0.14f;
+                bool shackleEdge = v >= 0.52f && ((rSh <= 0.295f && rSh > 0.26f) || (rSh < 0.14f && rSh >= 0.105f));
+
+                // Brass rectangular body in bottom half (u 0.16..0.84, v 0.10..0.56)
+                bool inBody = u >= 0.18f && u <= 0.82f && v >= 0.12f && v <= 0.55f;
+                bool bodyEdge = !inBody && u >= 0.14f && u <= 0.86f && v >= 0.08f && v <= 0.59f;
+
+                if (inBody)
+                {
+                    float khR = Mathf.Sqrt((u - 0.5f) * (u - 0.5f) + (v - 0.37f) * (v - 0.37f));
+                    bool keyHole = khR < 0.065f || (v < 0.37f && v > 0.20f && Mathf.Abs(u - 0.5f) < Mathf.Lerp(0.055f, 0.028f, (v - 0.20f) / 0.17f));
+                    bool band = (v > 0.45f && v < 0.51f) || (v > 0.15f && v < 0.21f);
+                    tex.SetPixel(x, y, keyHole ? edge : band ? brassLit : brass);
+                }
+                else if (bodyEdge || shackleEdge) tex.SetPixel(x, y, edge);
+                else if (inShackle) tex.SetPixel(x, y, shackle);
+                else tex.SetPixel(x, y, Color.clear);
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
+    }
+
+    static Sprite MakeCircleSprite(int n)
+    {
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        float r = n * 0.48f;
+        Vector2 c = new Vector2(n * 0.5f, n * 0.5f);
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c))));
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
+    }
+
+    static Sprite MakePaperStarSprite(int n)
+    {
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        float outerR = n * 0.45f, innerR = n * 0.22f;
         Vector2 c = new Vector2(n * 0.5f, n * 0.5f);
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
@@ -2036,18 +2221,19 @@ public class BattleGame : MonoBehaviour
                 float ang = Mathf.Atan2(d.y, d.x) - Mathf.PI * 0.5f;
                 float sector = Mathf.PI * 2f / 5f;
                 float local = Mathf.Abs(((ang + Mathf.PI * 4f) % sector) - sector * 0.5f);
-                float t = local / (sector * 0.5f);
-                float maxR = Mathf.Lerp(innerR, outerR, t);
-                float a = Mathf.Clamp01(maxR - d.magnitude + 0.5f);
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                float maxR = Mathf.Lerp(innerR, outerR, local / (sector * 0.5f));
+                float dist = maxR - d.magnitude;
+                float a = Mathf.Clamp01(dist + 0.5f);
+                if (a <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+                tex.SetPixel(x, y, dist < 3.0f ? new Color(0.45f, 0.28f, 0.16f, a) : new Color(1f, 1f, 1f, a));
             }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
     }
 
-    static Sprite MakeMoonSprite(int n)
+    static Sprite MakePaperMoonSprite(int n)
     {
-        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
         float r = n * 0.44f;
         Vector2 c1 = new Vector2(n * 0.48f, n * 0.5f);
         Vector2 c2 = new Vector2(n * 0.65f, n * 0.58f);
@@ -2055,48 +2241,73 @@ public class BattleGame : MonoBehaviour
             for (int x = 0; x < n; x++)
             {
                 Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
-                float a1 = Mathf.Clamp01(r - Vector2.Distance(p, c1));
-                float a2 = Mathf.Clamp01((r * 0.85f) - Vector2.Distance(p, c2));
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(a1 - a2)));
+                float d1 = r - Vector2.Distance(p, c1);
+                float d2 = (r * 0.85f) - Vector2.Distance(p, c2);
+                float a = Mathf.Clamp01(Mathf.Clamp01(d1) - Mathf.Clamp01(d2));
+                if (a <= 0.01f) { tex.SetPixel(x, y, Color.clear); continue; }
+                bool edge = d1 < 3.0f || d2 > -3.0f;
+                tex.SetPixel(x, y, edge ? new Color(0.55f, 0.42f, 0.30f, a) : new Color(1f, 1f, 1f, a));
             }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
     }
 
-    // Soft radial rays for Win screen background matching Page 5.
-    static Sprite MakeSunburstSprite(int n)
+    static Sprite MakeKerisPaperIcon(int n)
     {
-        var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Clamp };
-        Vector2 c = new Vector2(n * 0.5f, n * 0.5f);
-        float maxR = n * 0.5f;
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        Color blade = Hex(0xdde5ed), hilt = Hex(0xe2ae45), edge = PaperInk;
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
-                Vector2 d = new Vector2(x + 0.5f, y + 0.5f) - c;
-                float r = d.magnitude / maxR;
-                float ang = Mathf.Atan2(d.y, d.x);
-                float ray = Mathf.Sin(ang * 12f) > 0f ? 1f : 0f;
-                float fade = Mathf.Clamp01(1f - r * r);
-                tex.SetPixel(x, y, new Color(1f, 1f, 1f, ray * fade));
+                float u = x / (float)n, v = y / (float)n;
+                float diag = u - v, sum = u + v;
+                float wave = Mathf.Sin(sum * 16f) * 0.035f;
+                float bladeDist = Mathf.Abs(diag - wave);
+                float bladeHalf = Mathf.Lerp(0.085f, 0.018f, Mathf.Clamp01((sum - 0.5f) / 1.2f));
+                Color c = Color.clear;
+                if (sum >= 0.48f && sum <= 1.72f)
+                {
+                    if (bladeDist < bladeHalf) c = blade;
+                    else if (bladeDist < bladeHalf + 0.042f) c = edge;
+                }
+                float hx = Mathf.Abs(u - 0.24f) + Mathf.Abs(v - 0.24f);
+                if (hx < 0.13f) c = hilt;
+                else if (hx < 0.175f) c = edge;
+                tex.SetPixel(x, y, c);
             }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
     }
 
-    static Sprite MakeTrapezoidSprite(int w, int h, float topWidthFrac, float botWidthFrac)
+    static Sprite MakeGongPaperIcon(int n)
     {
-        var tex = new Texture2D(w, h) { wrapMode = TextureWrapMode.Clamp };
+        var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        Vector2 c = new Vector2(n * 0.5f, n * 0.5f);
+        float outer = n * 0.42f, boss = n * 0.15f;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), c);
+                if (d > outer + 3.2f) { tex.SetPixel(x, y, Color.clear); continue; }
+                if (d > outer || Mathf.Abs(d - boss) < 2.2f) { tex.SetPixel(x, y, PaperInk); continue; }
+                tex.SetPixel(x, y, d < boss ? Hex(0xf2cb72) : Hex(0xdca642));
+            }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, n, n), Vector2.one * 0.5f);
+    }
+
+    static Sprite MakeDashedPaperSlot(int w, int h, int r)
+    {
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
         for (int y = 0; y < h; y++)
-        {
-            float vy = y / (float)(h - 1);
-            float half = Mathf.Lerp(botWidthFrac, topWidthFrac, vy) * w * 0.5f;
-            float shade = Mathf.Lerp(0.88f, 1.0f, vy);
             for (int x = 0; x < w; x++)
             {
-                float a = Mathf.Clamp01(half - Mathf.Abs((x + 0.5f) - w * 0.5f) + 0.5f);
-                tex.SetPixel(x, y, new Color(shade, shade, shade, a));
+                var p = new Vector2(Mathf.Clamp(x + 0.5f, r, w - r), Mathf.Clamp(y + 0.5f, r, h - r));
+                float dist = r - Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), p);
+                bool onBorder = dist >= 0f && dist <= 3.5f;
+                bool dash = ((x + y) / 14) % 2 == 0;
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, onBorder && dash ? 0.65f : 0f));
             }
-        }
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, w, h), Vector2.one * 0.5f);
     }
