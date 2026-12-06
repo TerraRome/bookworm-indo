@@ -40,6 +40,10 @@ public static class PaperAssetBuilder
     {
         "bg_1_langit.png", "bg_2_gunung.png", "bg_3_bukit.png", "bg_4_tanah.png", "bg_5_depan.png"
     };
+    static readonly string[] MapTileFiles =
+    {
+        "peta_jawa_dasar_1.png", "peta_jawa_dasar_2.png", "peta_jawa_dasar_3.png"
+    };
 
     [MenuItem("Game Word Block/Bangun Aset & Prefab Kertas")]
     public static void BuildAll()
@@ -77,13 +81,52 @@ public static class PaperAssetBuilder
             prefabs[c] = CreateCharacterPrefab(def, sprites, origW, origH);
         }
 
+        // 2b. Configure 3 Java map tiles (Max Size 2048, Android ASTC 6x6, no mipmap)
+        var mapSprites = new Sprite[MapTileFiles.Length];
+        for (int i = 0; i < MapTileFiles.Length; i++)
+        {
+            string path = $"{PaperArtRoot}/Peta/{MapTileFiles[i]}";
+            ConfigureTexture(path, 2048, new Vector2(0.5f, 0.5f), TextureImporterFormat.ASTC_6x6);
+            mapSprites[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
 
         // 3. Wire references into Main.unity BattleGame component so builds don't need Editor AssetDatabase
-        WireMainScene(prefabs, arenaSprites);
+        WireMainScene(prefabs, arenaSprites, mapSprites);
 
-        Debug.Log("PaperAssetBuilder selesai: 20 sprite karakter, 4 SpriteAtlas, 5 layer arena, 4 prefab PaperPuppet, dan Main.unity diperbarui.");
+        Debug.Log("PaperAssetBuilder selesai: 20 sprite karakter, 4 SpriteAtlas, 5 layer arena, 3 lembar peta Jawa, 4 prefab PaperPuppet, dan Main.unity diperbarui.");
+    }
+
+    [MenuItem("Game Word Block/Impor Peta Jawa (TASK-006)")]
+    public static void ImportJavaMapOnly()
+    {
+        AssetDatabase.Refresh();
+        var mapSprites = new Sprite[MapTileFiles.Length];
+        for (int i = 0; i < MapTileFiles.Length; i++)
+        {
+            string path = $"{PaperArtRoot}/Peta/{MapTileFiles[i]}";
+            ConfigureTexture(path, 2048, new Vector2(0.5f, 0.5f), TextureImporterFormat.ASTC_6x6);
+            mapSprites[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        if (File.Exists(MainScenePath))
+        {
+            var scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Single);
+            var bg = Object.FindAnyObjectByType<BattleGame>();
+            if (bg != null)
+            {
+                var so = new SerializedObject(bg);
+                WireSpriteArray(so, "mapTileSprites", mapSprites);
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(bg);
+                EditorSceneManager.SaveScene(scene);
+            }
+        }
+        Debug.Log("ImportJavaMapOnly selesai: 3 lembar peta Jawa (Max Size 2048, ASTC_6x6) terimpor dan tersambung ke Main.unity.");
     }
 
     static void ConfigureTexture(string assetPath, int maxSize, Vector2 pivot, TextureImporterFormat androidFmt)
@@ -200,7 +243,7 @@ public static class PaperAssetBuilder
         return saved;
     }
 
-    static void WireMainScene(GameObject[] prefabs, Sprite[] arenaSprites)
+    static void WireMainScene(GameObject[] prefabs, Sprite[] arenaSprites, Sprite[] mapSprites)
     {
         if (!File.Exists(MainScenePath)) return;
         var scene = EditorSceneManager.OpenScene(MainScenePath, OpenSceneMode.Single);
@@ -217,17 +260,21 @@ public static class PaperAssetBuilder
         SetObjProp(so, "genderuwoPaperPrefab", prefabs[1]);
         SetObjProp(so, "butoPaperPrefab", prefabs[2]);
 
-        var layersProp = so.FindProperty("arenaLayerSprites");
-        if (layersProp != null)
-        {
-            layersProp.arraySize = arenaSprites.Length;
-            for (int i = 0; i < arenaSprites.Length; i++)
-                layersProp.GetArrayElementAtIndex(i).objectReferenceValue = arenaSprites[i];
-        }
+        WireSpriteArray(so, "arenaLayerSprites", arenaSprites);
+        WireSpriteArray(so, "mapTileSprites", mapSprites);
 
         so.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(bg);
         EditorSceneManager.SaveScene(scene);
+    }
+
+    static void WireSpriteArray(SerializedObject so, string propName, Sprite[] sprites)
+    {
+        var prop = so.FindProperty(propName);
+        if (prop == null || sprites == null) return;
+        prop.arraySize = sprites.Length;
+        for (int i = 0; i < sprites.Length; i++)
+            prop.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
     }
 
     static void SetObjProp(SerializedObject so, string propName, Object val)
