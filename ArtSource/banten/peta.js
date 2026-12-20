@@ -340,7 +340,7 @@ const mapProps = {
 };
 
 // Render a land card layer (sand rim + grass + mottle + paper grain + crisp cut edge)
-function buildLandLayer(W, H, rings, {
+export function buildLandLayer(W, H, rings, {
   rimWidth, sandColor, grassColor, mottleA, mottleB,
   cutColor, cutWidth, highlight = false, seed = 41,
 }) {

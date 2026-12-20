@@ -1172,7 +1172,7 @@ public class MapScreen : MonoBehaviour
     static Color Hex(int rgb) =>
         new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
 
-    static Sprite MakeCheckPaperSprite(int n)
+    internal static Sprite MakeCheckPaperSprite(int n)
     {
         var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
         Color fill = Hex(0xf8f1e2), edge = Hex(0x3a2414);

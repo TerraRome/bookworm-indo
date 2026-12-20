@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 // Layar judul, battle, menang, kalah, dan jeda bergaya PAPERCRAFT (TASK-004).
 // Karakter memakai PaperPuppet uGUI (ganti 5 pose + bayangan kertas) langsung di dalam Canvas
 // agar Layer 5 (pohon depan) berada di depan karakter dan hemat performa di Android murah.
-public class BattleGame : MonoBehaviour
+public partial class BattleGame : MonoBehaviour
 {
     const string PrefBestDamage = "GWB_BestDamage";
     const string PrefBestWinTurns = "GWB_BestWinTurns";
@@ -644,7 +644,48 @@ public class BattleGame : MonoBehaviour
             Debug.Assert(!bEmpty && dEmpty.v == SaveData.CurrentVersion && dEmpty.pusaka.Contains("KerisAksara"), "SaveStore.Parse kosong salah");
         }
 
-        Debug.Log($"RAPAL! siap: {dictionary.Count} kata dimuat, cek aturan, balancing baru, 3 pusaka, peta Jawa, dan Banten (12 efek + run + simpan) lulus.");
+        // 8) TASK-009: loadout Tas Pusaka, kantong, album 38 slot, status node peta, data kartu
+        {
+            var sv = new SaveData();
+            Debug.Assert(sv.Loadout().Count == 1 && sv.InLoadout("KerisAksara"), "Loadout awal harus Keris");
+            Debug.Assert(!sv.ToggleLoadout("GolokCiomas"), "Pusaka yang belum dimiliki tidak bisa dibawa");
+            Debug.Assert(sv.ToggleLoadout("KerisAksara") && sv.Loadout().Count == 0, "Ketuk Keris = keluar loadout");
+            var svJson = SaveStore.Parse(JsonUtility.ToJson(sv), out _);
+            Debug.Assert(svJson.Loadout().Count == 0 && svJson.loadoutDiatur, "Loadout kosong harus tersimpan");
+            Debug.Assert(sv.ToggleLoadout("KerisAksara") && sv.InLoadout("KerisAksara"), "Ketuk lagi = masuk loadout");
+            sv.pusaka.AddRange(new[] { "LontarAntiLowbat", "GasingTurbo", "GolokCiomas" });
+            sv.ToggleLoadout("LontarAntiLowbat");
+            sv.ToggleLoadout("GasingTurbo");
+            Debug.Assert(!sv.ToggleLoadout("GolokCiomas") && sv.Loadout().Count == Battle.MaxPusaka, "Loadout maks 3");
+            var runLo = new BantenRun(banten, sv, dictionary, 30);
+            Debug.Assert(runLo.Battle.Pusaka.Count == 3 && !runLo.Battle.HasPusaka(PusakaId.GolokCiomas), "Run harus memakai loadout");
+
+            var svWin = new SaveData();
+            svWin.ToggleLoadout("KerisAksara"); // diatur, kosong
+            new BantenRun(banten, svWin, dictionary, 31).OnWin();
+            Debug.Assert(svWin.pusaka.Contains("GolokCiomas") && svWin.InLoadout("GolokCiomas"), "Golok baru langsung dibawa bila muat");
+
+            var pockets = Nusantara.TasPockets(svWin, 8);
+            Debug.Assert(pockets.Length == 8 && pockets[0] == "KerisAksara" && pockets[1] == "GolokCiomas" && pockets[2] == null, "Kantong Tas salah");
+
+            int slots = 0;
+            foreach (var r in Nusantara.Regions) slots += r.provinsi.Length;
+            Debug.Assert(Nusantara.Regions.Length == 7 && slots == Nusantara.TotalProvinsi, "Album harus 7 halaman / 38 slot");
+            Debug.Assert(Nusantara.TryFindSlot("banten", out int pg, out int sl) && pg == 0 && sl == 0 && !Nusantara.TryFindSlot("atlantis", out _, out _), "Slot album Banten salah");
+            Debug.Assert(Nusantara.RegionAktif("jawa") && !Nusantara.RegionAktif("papua"), "Pilot: hanya Jawa aktif");
+
+            Debug.Assert(Nusantara.StageState(1, 0, false, false) == NodeState.Active && Nusantara.StageState(2, 0, false, false) == NodeState.Locked, "Node awal salah");
+            Debug.Assert(Nusantara.StageState(2, 2, false, true) == NodeState.Done && Nusantara.StageState(3, 2, false, true) == NodeState.Active, "Node tengah run salah");
+            Debug.Assert(Nusantara.StageState(6, 0, true, false) == NodeState.Done && Nusantara.StageState(1, 0, true, true) == NodeState.Active, "Node setelah Banten bebas salah");
+
+            var k = banten != null ? banten.kartu : null;
+            Debug.Assert(k != null && banten.ibukota == "Serang" && k.hewan != null && k.hewan.Length == 2 && k.kataDaerah == "batur" && k.pusakaNama == "Golok Ciomas" && !string.IsNullOrEmpty(k.legenda), "banten.json field kartu tidak lengkap");
+            Debug.Assert(Resources.Load<TextAsset>("Banten/peta_banten_data") != null && Resources.Load<Sprite>("Banten/peta_banten") != null && Resources.Load<Sprite>("Banten/komik_banten_1") != null, "Art Banten belum diimpor (menu Impor Art Banten)");
+            var pd = JsonUtility.FromJson<BantenMapData>(Resources.Load<TextAsset>("Banten/peta_banten_data").text);
+            Debug.Assert(pd.nodes != null && pd.nodes.Length == 6 && pd.nodes[5].stage == 6 && pd.canvas[0] == 1080f, "peta_banten_data.json harus 6 node");
+        }
+
+        Debug.Log($"RAPAL! siap: {dictionary.Count} kata dimuat, cek aturan, balancing baru, 3 pusaka, peta Jawa, Banten (12 efek + run + simpan), dan layar pilot (loadout + album + peta) lulus.");
     }
 
     void RestoreTimeScale()
@@ -662,8 +703,10 @@ public class BattleGame : MonoBehaviour
         RestoreTimeScale();
         ClearFxPool();
         busy = false;
+        if (isDebugMode) { save = SaveStore.Load(); run = null; } // buang save & run sementara mode debug
         isDebugMode = false;
         screenState = 0;
+        HidePilotPanels();
         titlePanel.SetActive(true);
         battlePanel.SetActive(false);
         resultPanel.SetActive(false);
@@ -698,7 +741,7 @@ public class BattleGame : MonoBehaviour
 
     void RestartActiveRun()
     {
-        if (run != null) StartBantenRun();
+        if (run != null) { run = null; ShowTas(StartBantenRun); } // Banten: ulang lewat Tas Pusaka
         else StartNewRunOnMap();
     }
 
@@ -712,6 +755,8 @@ public class BattleGame : MonoBehaviour
         StopAllCoroutines();
         busy = false;
         screenState = 3;
+        HidePilotPanels();
+        if (mapScreen == null) BuildMapPanel();
         titlePanel.SetActive(false);
         battlePanel.SetActive(false);
         resultPanel.SetActive(false);
@@ -741,6 +786,7 @@ public class BattleGame : MonoBehaviour
         ClearFxPool();
         busy = false;
         screenState = 1;
+        HidePilotPanels();
         titlePanel.SetActive(false);
         battlePanel.SetActive(true);
         resultPanel.SetActive(false);
@@ -783,6 +829,7 @@ public class BattleGame : MonoBehaviour
         ClearFxPool();
         screenState = 2;
         busy = false;
+        HidePilotPanels();
         pausePanel.SetActive(false);
         pusakaPickPanel.SetActive(false);
         if (rewardPickPanel != null) rewardPickPanel.SetActive(false);
@@ -816,7 +863,8 @@ public class BattleGame : MonoBehaviour
         if (resultRetryButton != null)
         {
             resultRetryButton.onClick.RemoveAllListeners();
-            resultRetryButton.onClick.AddListener(isBanten ? (UnityEngine.Events.UnityAction)StartBantenRun : StartNewRunOnMap);
+            // Banten: Coba lagi = Tas Pusaka -> stage 1
+            resultRetryButton.onClick.AddListener(isBanten ? (UnityEngine.Events.UnityAction)(() => { run = null; ShowTas(StartBantenRun); }) : StartNewRunOnMap);
         }
 
         if (won)
@@ -849,9 +897,10 @@ public class BattleGame : MonoBehaviour
             resultSubText.rectTransform.anchoredPosition = new Vector2(0f, 200f);
             loseTipText.text = TipForBattle(battle);
             resultRetryLabel.text = "Coba lagi";
-            resultSecondaryLabel.text = "Ke judul";
+            resultSecondaryLabel.text = isBanten ? "Ke peta" : "Ke judul";
             resultSecondaryButton.onClick.RemoveAllListeners();
-            resultSecondaryButton.onClick.AddListener(ShowTitle);
+            if (isBanten) resultSecondaryButton.onClick.AddListener(() => { run = null; ShowBantenMap(); });
+            else resultSecondaryButton.onClick.AddListener(ShowTitle);
             resultRecordText.color = GoldPaper;
         }
 
@@ -1046,6 +1095,7 @@ public class BattleGame : MonoBehaviour
     public void DebugShowScreen(string mode)
     {
         if (mode == "title") { ShowTitle(); return; }
+        if (DebugShowPilotScreen(mode)) return;
         if (mode == "banten_battle" || mode == "banten_hadiah" || mode == "banten_bebas")
         {
             isDebugMode = true;
@@ -1573,13 +1623,15 @@ public class BattleGame : MonoBehaviour
 
             if (battle.Won)
             {
+                if (heroPuppet != null) heroPuppet.Special(true);
+                yield return new WaitForSeconds(0.45f);
                 if (run != null)
                 {
                     run.OnWin();
                     SaveCurrentProgress();
+                    ShowBantenEnding();
+                    yield break;
                 }
-                if (heroPuppet != null) heroPuppet.Special(true);
-                yield return new WaitForSeconds(0.45f);
                 ShowResult(true);
                 yield break;
             }
@@ -1593,16 +1645,9 @@ public class BattleGame : MonoBehaviour
                     while (!rewardDone) yield return null;
                 }
 
-                enemyFill = 1f;
-                ActivateEnemyPuppetForCurrent();
-                RefreshBattleUi();
-                StartCoroutine(SlideInEnemy());
-                for (int i = 0; i < Battle.Size; i++)
-                    StartCoroutine(DropBounceTile(i, i * 0.015f));
-                yield return new WaitForSeconds(0.35f);
-                SyncEnemyTelegraphPose();
-                busy = false;
+                // Kembali ke Peta Banten: Jek melompat ke node berikutnya
                 SetControlsInteractable(true);
+                ShowBantenMap(battle.EnemyIndex);
                 yield break;
             }
 
@@ -2281,6 +2326,7 @@ public class BattleGame : MonoBehaviour
     {
         ApplySafeAreaIfNeeded();
         HandleBackButton();
+        UpdatePilotToast();
 
         if (screenState == 0)
         {
@@ -2629,6 +2675,7 @@ public class BattleGame : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape)) backPressed = true;
 #endif
         if (!backPressed) return;
+        if (HandlePilotBack()) return;
 
         if (screenState == 1)
         {
@@ -2847,10 +2894,10 @@ public class BattleGame : MonoBehaviour
         fireFlameSprite = MakePaperFlameSprite(64);
         healLeafSprite = MakePaperLeafSprite(64);
         padlockIconSprite = MakePaperPadlockSprite(96);
-        kerisIconSprite = MakeKerisPaperIcon(96);
+        kerisIconSprite = BantenArt("keris_aksara") ?? MakeKerisPaperIcon(96);
         lontarIconSprite = MakeLontarPaperIcon(96);
         gasingIconSprite = MakeGasingPaperIcon(96);
-        golokIconSprite = MakeGolokPaperIcon(96);
+        golokIconSprite = BantenArt("golok_ciomas") ?? MakeGolokPaperIcon(96);
         crackOverlaySprite = MakePaperCrackSprite(96);
         topengSenyapSprite = MakeTopengSenyapSprite(96);
         paperSwordSprite = MakePaperSwordSprite(160, 48);
@@ -2894,13 +2941,13 @@ public class BattleGame : MonoBehaviour
         ApplySafeAreaIfNeeded();
 
         BuildTitlePanel();
-        BuildMapPanel();
         BuildBattlePanel();
         BuildResultPanel();
         BuildPusakaTooltip();
         BuildPusakaPickPanel();
         BuildRewardPickPanel();
         BuildPausePanel();
+        BuildPilotPanels();
 
         flashOverlay = MakeImage(canvasGo.transform, square, Color.clear);
         flashOverlay.raycastTarget = false;
@@ -2997,11 +3044,14 @@ public class BattleGame : MonoBehaviour
         Stretch(subTxt.rectTransform);
 
         // Tactile Paper "MAIN" button + record strip in bottom tray
-        MakePaperButton(tray.transform, "MAIN", 0f, 82f, 840f, 134f, AttackBtnFill, AttackBtnBorder, Color.white, 56, StartBantenRun);
+        MakePaperButton(tray.transform, "MAIN", 0f, 112f, 840f, 134f, AttackBtnFill, AttackBtnBorder, Color.white, 56, OnMainPressed);
+        MakePaperButton(tray.transform, "Komik", -215f, -150f, 400f, 96f, MenuBtnFill, PaperBorder, PaperInk, 40,
+            () => ShowKomik(() => { if (save != null && !save.komikPembuka) { save.komikPembuka = true; SaveCurrentProgress(); } ShowTitle(); }));
+        MakePaperButton(tray.transform, "Album", 215f, -150f, 400f, 96f, GoldPaper, PaperBorder, PaperInk, 40, () => ShowAlbum(ShowTitle));
 
         var recCard = MakePaperBox(tray.transform, PaperCard, PaperBorder, 16f, 4f, -6f);
         recCard.raycastTarget = false;
-        Place(recCard.transform.parent.GetComponent<RectTransform>(), 0f, -66f, 840f, 70f);
+        Place(recCard.transform.parent.GetComponent<RectTransform>(), 0f, -30f, 840f, 64f);
         titleRecordText = MakeText(recCard.transform, "", 28, PaperInkSoft, true);
         Stretch(titleRecordText.rectTransform, 16f);
     }

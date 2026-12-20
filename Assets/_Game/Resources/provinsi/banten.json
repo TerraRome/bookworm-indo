@@ -4,6 +4,21 @@
   "region": "Jawa",
   "ibukota": "Serang",
   "pusaka": "GolokCiomas",
+  "kartu": {
+    "gambar": "rumah_sulah_nyanda",
+    "rumahAdat": "Rumah Sulah Nyanda",
+    "hewan": [
+      {"nama": "Badak jawa", "status": "Kritis (terancam punah)"},
+      {"nama": "Banteng", "status": "Terancam punah"}
+    ],
+    "legendaNama": "Si Kapuk & Si Kumbang",
+    "legenda": "Dua macan penjaga dari kisah Kesultanan Banten, putih dan hitam.",
+    "pusakaNama": "Golok Ciomas",
+    "pusakaDesc": "Golok khas Ciomas, Banten.",
+    "kataDaerah": "batur",
+    "artiKata": "teman",
+    "bahasa": "bahasa Sunda Banten"
+  },
   "stages": ["badak", "banteng", "badak", "banteng", "badak_elite", "kapuk_kumbang"],
   "musuh": [
     {"id":"badak","nama":"Badak Jawa","hp":50,"atk":7,"debuff":"Retak","namaDebuff":"Seruduk Cula","every":3,"buff":["Perisai"],"namaBuff":["Kulit Baja"]},
