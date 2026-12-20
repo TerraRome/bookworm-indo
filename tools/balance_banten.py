@@ -47,7 +47,7 @@ class Banten(B.Sim):
                 ch = s.choose()
                 if ch is None:
                     for i in range(16):
-                        if not s.lock[i]: s.refill(i)
+                        if not (s.lock[i] or s.crack[i] or s.fog[i]): s.refill(i)  # kocok tidak menghapus retak/kabut
                     s.vowels()
                 else:
                     w, picks = ch

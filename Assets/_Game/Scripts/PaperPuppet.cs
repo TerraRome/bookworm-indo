@@ -47,9 +47,16 @@ public class PaperPuppet : MonoBehaviour
     float attackDir = 1f;
     float hitT = -1f;
     float hitDir = 1f;
+    bool hitLight;
+    float hitKnockbackPx = 24f;
+    Color baseTint = Color.white;
+    Color hitFlashCol = new Color(1f, 0.92f, 0.85f, 1f);
     float specialT = -1f;
     float defeatT = -1f;
     bool defeated;
+    float runOffT = -1f;
+    float runOffDur = 0.8f;
+    bool runningOff;
     float idlePhase;
 
     // Pre-allocated pool of 4 paper scraps for Hit() burst (zero runtime Instantiate/GC!)
@@ -216,10 +223,19 @@ public class PaperPuppet : MonoBehaviour
             SetPose(baseIdlePose, true);
     }
 
+    public void SetBaseTint(Color tint)
+    {
+        baseTint = tint;
+        if (spriteImage != null && hitT < 0f && !runningOff)
+            spriteImage.color = baseTint;
+    }
+
     public void ResetToStandby()
     {
         defeated = false;
         defeatT = -1f;
+        runningOff = false;
+        runOffT = -1f;
         attackT = -1f;
         hitT = -1f;
         specialT = -1f;
@@ -233,28 +249,49 @@ public class PaperPuppet : MonoBehaviour
             visualRoot.localRotation = Quaternion.identity;
         }
         if (groundShadowImage != null) groundShadowImage.color = GroundShadowColor;
-        if (spriteImage != null) spriteImage.color = Color.white;
+        if (spriteImage != null) spriteImage.color = baseTint;
         ApplyPoseImmediate(Pose.Standby);
     }
 
     // Pose serang 0,35 detik + maju sedikit, lalu standby.
     public void Attack()
     {
-        if (defeated) return;
+        if (defeated || runningOff) return;
         attackDir = facingSign;
         attackT = 0f;
         specialT = -1f;
         SetPose(Pose.Serang, true);
     }
 
-    // Pose kena + gepeng singkat + goyang + 2-4 serpihan kertas kecil terbang, lalu standby.
-    public void Hit()
+    // Pose kena + gepeng singkat + goyang + serpihan kertas kecil terbang, lalu standby.
+    public void Hit(bool light = false, float knockbackPx = 24f, Color? flashColor = null)
     {
-        if (defeated) return;
+        if (defeated || runningOff) return;
         hitDir = -facingSign;
+        hitLight = light;
+        hitKnockbackPx = knockbackPx;
+        hitFlashCol = flashColor ?? new Color(1f, 0.92f, 0.85f, 1f);
         hitT = 0f;
         SetPose(Pose.Kena, true);
-        SpawnPaperScraps();
+        SpawnPaperScraps(light ? 2 : ScrapCount);
+    }
+
+    // Pose standby cerah (placeholder 05_bebas), lompat gembira lalu berlari keluar layar ke kanan (~0,8 dtk).
+    public void RunOff(float duration = 0.8f)
+    {
+        defeated = false;
+        defeatT = -1f;
+        attackT = -1f;
+        hitT = -1f;
+        specialT = -1f;
+        runningOff = true;
+        runOffT = 0f;
+        runOffDur = Mathf.Max(0.3f, duration);
+        baseIdlePose = Pose.Standby;
+        baseTint = Color.white;
+        if (canvasGroup != null) canvasGroup.alpha = 1f;
+        if (spriteImage != null) spriteImage.color = Color.white;
+        SetPose(Pose.Standby, true);
     }
 
     // Pose jurus: dipanggil saat jurus musuh terjadi (hold=false -> 0.55s) atau ditahan (hold=true, mis. menang / telegraph).
@@ -291,10 +328,11 @@ public class PaperPuppet : MonoBehaviour
         }
     }
 
-    void SpawnPaperScraps()
+    void SpawnPaperScraps(int maxCount = ScrapCount)
     {
         if (!Application.isPlaying) return;
-        int count = Random.Range(3, ScrapCount + 1); // 3-4 serpihan kertas
+        int minC = Mathf.Min(maxCount, maxCount <= 2 ? 1 : 3);
+        int count = Random.Range(minC, Mathf.Min(maxCount, ScrapCount) + 1);
         float h = displaySize.y;
         for (int i = 0; i < count; i++)
         {
@@ -318,6 +356,35 @@ public class PaperPuppet : MonoBehaviour
         if (visualRoot == null) return;
         float dt = Time.deltaTime;
         UpdateScraps(dt);
+
+        // RunOff (hewan bebas): lompat kecil gembira lalu berlari keluar layar ke kanan (~0.8 dtk)
+        if (runningOff)
+        {
+            runOffT += dt;
+            float u = Mathf.Clamp01(runOffT / runOffDur);
+            if (u < 0.28f)
+            {
+                float hu = u / 0.28f;
+                float hop = Mathf.Sin(hu * Mathf.PI);
+                visualRoot.anchoredPosition = new Vector2(0f, hop * 46f);
+                visualRoot.localScale = new Vector3(1f - 0.06f * hop, 1f + 0.08f * hop, 1f);
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(hu * Mathf.PI * 2f) * 6f);
+                if (canvasGroup != null) canvasGroup.alpha = 1f;
+            }
+            else
+            {
+                float ru = (u - 0.28f) / 0.72f;
+                float ease = ru * ru;
+                float runX = Mathf.Lerp(0f, 560f, ease);
+                float bounceY = Mathf.Abs(Mathf.Sin(ru * Mathf.PI * 4.5f)) * 28f;
+                visualRoot.anchoredPosition = new Vector2(runX, bounceY);
+                visualRoot.localScale = new Vector3(1f, 1f + 0.04f * Mathf.Sin(ru * Mathf.PI * 9f), 1f);
+                visualRoot.localRotation = Quaternion.Euler(0f, 0f, -8f + Mathf.Sin(ru * Mathf.PI * 9f) * 4f);
+                if (canvasGroup != null)
+                    canvasGroup.alpha = ru < 0.68f ? 1f : Mathf.Lerp(1f, 0f, (ru - 0.68f) / 0.32f);
+            }
+            return;
+        }
 
         // Defeat fall-flat animation (0.36s pose kalah -> 0.42s rebah seperti kartu + memudar)
         if (defeated)
@@ -376,26 +443,29 @@ public class PaperPuppet : MonoBehaviour
         if (hitT >= 0f)
         {
             hitT += dt;
-            const float dur = 0.36f;
+            float dur = hitLight ? 0.24f : 0.38f;
             float u = hitT / dur;
             if (u >= 1f)
             {
                 hitT = -1f;
-                if (spriteImage != null) spriteImage.color = Color.white;
+                if (spriteImage != null) spriteImage.color = baseTint;
                 if (attackT < 0f && specialT < 0f) SetPose(baseIdlePose, true);
             }
             else
             {
                 float damp = 1f - u;
+                float squashAmp = hitLight ? 0.07f : 0.14f;
                 float squash = Mathf.Sin(Mathf.Clamp01(u / 0.45f) * Mathf.PI);
-                scaleX *= 1f + 0.14f * squash;
-                scaleY *= 1f - 0.14f * squash;
-                pos.x += hitDir * 24f * damp + Mathf.Sin(u * 38f) * 12f * damp;
-                rotZ = -hitDir * 7f * damp;
+                scaleX *= 1f + squashAmp * squash;
+                scaleY *= 1f - squashAmp * squash;
+                float kb = hitKnockbackPx * Mathf.Sin(Mathf.Clamp01(u / 0.75f) * Mathf.PI);
+                float shakeAmp = hitLight ? 6f : 12f;
+                pos.x += hitDir * kb + Mathf.Sin(u * 38f) * shakeAmp * damp;
+                rotZ = -hitDir * (hitLight ? 4f : 8f) * damp;
                 if (spriteImage != null)
                 {
-                    float flash = u < 0.25f ? (1f - u / 0.25f) : 0f;
-                    spriteImage.color = Color.Lerp(Color.white, new Color(1f, 0.92f, 0.85f, 1f), flash);
+                    float flash = u < 0.30f ? (1f - u / 0.30f) : 0f;
+                    spriteImage.color = Color.Lerp(baseTint, hitFlashCol, flash);
                 }
             }
         }
