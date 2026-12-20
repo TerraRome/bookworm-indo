@@ -3,7 +3,7 @@
 // Menghadap ke KIRI (3/4 samping), kaki di y = 0, tengah x = 0, frame = 7.35 (1.4x tuyul).
 
 import { INK } from './karakter_common.js';
-import { drawTopeng, drawTopengFragment } from './topeng_senyap.js';
+import { drawFaceMask, drawTopengFragment } from './topeng_senyap.js';
 
 const PAL = {
   coat: '#a5533a',        // coklat kemerahan dasar
@@ -330,6 +330,23 @@ function drawBody(g, ink, cx, cy, { tilt = 0, scaleX = 1, scaleY = 1 } = {}) {
   g.restore();
 }
 
+// Kontur Topeng Senyap Banteng: menutup penuh kepala sapi yang lebar sampai ujung moncong lebar
+function traceBantengMaskOutline(g) {
+  g.beginPath();
+  // Dahi lebar di bawah pangkal tanduk
+  g.moveTo(-0.08, 1.04);
+  g.bezierCurveTo(0.46, 1.04, 0.94, 0.80, 1.08, 0.24);
+  // Pipi kanan mengecil sedikit lalu melebar mengikuti moncong sapi
+  g.bezierCurveTo(1.12, -0.18, 0.92, -0.48, 0.68, -0.78);
+  g.bezierCurveTo(0.56, -1.16, 0.14, -1.36, -0.46, -1.34);
+  // Moncong bawah lebar membulat
+  g.bezierCurveTo(-1.08, -1.32, -1.38, -1.04, -1.34, -0.58);
+  // Pipi kiri & dahi kiri kembali ke tengah dahi
+  g.bezierCurveTo(-1.32, -0.16, -1.26, 0.34, -1.04, 0.76);
+  g.bezierCurveTo(-0.84, 1.00, -0.48, 1.04, -0.08, 1.04);
+  g.closePath();
+}
+
 // Kepala banteng: tanduk, telinga, jambul kecil, moncong krem pucat, Topeng Senyap (01-04) atau wajah ramah (05)
 function drawHead(g, ink, hx, hy, {
   tilt = 0,
@@ -344,78 +361,111 @@ function drawHead(g, ink, hx, hy, {
   g.translate(hx, hy);
   g.rotate(tilt);
 
-  // Telinga kiri (sisi jauh/kiri) & kanan (sisi dekat/kanan) di belakang kepala
+  // Telinga kiri (sisi jauh/kiri) & kanan (sisi dekat/kanan) di luar topeng
   drawEar(g, ink, -0.78, 0.44, -1, earLRot, 0.96);
   drawEar(g, ink, 0.82, 0.38, 1, earRRot, 1.04);
 
-  // Tanduk kiri & kanan melengkung ke atas-dalam di belakang jambul dahi
-  drawHorn(g, ink, -0.56, 0.84, -1, 10, 0.96);
-  drawHorn(g, ink, 0.58, 0.80, 1, 6, 1.02);
-
-  // Kepala utama bulat-gemuk (menghadap kiri 3/4)
-  g.fillStyle = ink(PAL.coat);
-  g.beginPath();
-  g.moveTo(-0.08, 1.18);
-  g.bezierCurveTo(0.76, 1.18, 1.24, 0.66, 1.18, -0.06);
-  g.bezierCurveTo(1.12, -0.74, 0.56, -1.14, -0.22, -1.14);
-  g.bezierCurveTo(-0.92, -1.14, -1.26, -0.64, -1.22, 0.08);
-  g.bezierCurveTo(-1.18, 0.76, -0.74, 1.18, -0.08, 1.18);
-  g.closePath();
-  g.fill();
-
-  // Sorotan hangat di dahi kiri-atas (print)
-  g.fillStyle = ink(PAL.coatLight, 'print');
-  g.save();
-  g.globalAlpha = 0.36;
-  fillEllipse(g, -0.22, 0.68, 0.56, 0.24, 0.14);
-  g.restore();
-
-  // Jambul bulu kecil lucu di antara pangkal tanduk
-  g.fillStyle = ink(PAL.coatDark);
-  g.beginPath();
-  g.moveTo(-0.34, 1.04);
-  g.quadraticCurveTo(-0.18, 1.38, 0.04, 1.14);
-  g.quadraticCurveTo(0.20, 1.34, 0.34, 1.02);
-  g.quadraticCurveTo(0.00, 0.92, -0.34, 1.04);
-  g.closePath();
-  g.fill();
-
-  // Moncong krem pucat (#e9d6bd) lebar-bulat di bagian bawah wajah — tetap terlihat di bawah topeng!
-  g.fillStyle = ink(PAL.muzzle);
-  g.beginPath();
-  g.moveTo(-0.42, -0.18);
-  g.bezierCurveTo(0.24, -0.16, 0.62, -0.44, 0.54, -0.84);
-  g.bezierCurveTo(0.46, -1.20, -0.02, -1.34, -0.54, -1.30);
-  g.bezierCurveTo(-1.08, -1.26, -1.34, -0.96, -1.26, -0.56);
-  g.bezierCurveTo(-1.18, -0.24, -0.82, -0.18, -0.42, -0.18);
-  g.closePath();
-  g.fill();
-
-  // Bayangan bawah moncong (print)
-  g.fillStyle = ink(PAL.muzzleShade, 'print');
-  g.save();
-  g.globalAlpha = 0.45;
-  fillEllipse(g, -0.36, -1.06, 0.68, 0.16, 0.04);
-  g.restore();
-
-  // Lubang hidung lucu di moncong krem
-  g.fillStyle = ink(PAL.coatDeep, 'print');
-  fillEllipse(g, -0.82, -0.66, 0.13, 0.09, -0.32);
-  fillEllipse(g, -0.16, -0.66, 0.13, 0.09, 0.28);
-
   if (masked) {
-    // Mulut kecil netral/serius di bagian bawah moncong
-    g.strokeStyle = ink(PAL.coatDeep, 'print');
-    g.lineWidth = 0.042;
+    // Kepala utama bulat-gemuk di belakang topeng
+    g.fillStyle = ink(PAL.coat);
+    g.beginPath();
+    g.moveTo(-0.08, 1.18);
+    g.bezierCurveTo(0.76, 1.18, 1.24, 0.66, 1.18, -0.06);
+    g.bezierCurveTo(1.12, -0.74, 0.56, -1.14, -0.22, -1.14);
+    g.bezierCurveTo(-0.92, -1.14, -1.26, -0.64, -1.22, 0.08);
+    g.bezierCurveTo(-1.18, 0.76, -0.74, 1.18, -0.08, 1.18);
+    g.closePath();
+    g.fill();
+
+    // Tali kertas tipis di sisi kanan kepala
+    g.strokeStyle = ink('#4a3830', 'print');
+    g.lineWidth = 0.075;
     g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(-0.74, -0.98);
-    g.quadraticCurveTo(-0.46, -1.06, -0.18, -0.96);
+    g.moveTo(0.96, 0.14);
+    g.quadraticCurveTo(1.10, 0.18, 1.18, 0.12);
     g.stroke();
 
-    // Topeng Senyap menutupi dahi sampai atas moncong (tanduk, telinga, dan moncong krem terlihat jelas!)
-    drawTopeng(g, ink, -0.18, 0.24, 0.90, { rot: maskRot, crack });
+    // Topeng Senyap menutup penuh seluruh wajah & moncong lebar banteng
+    drawFaceMask(g, ink, traceBantengMaskOutline, {
+      eyes: [
+        [-0.66, 0.26, 0.24],
+        [0.14, 0.26, 0.28],
+      ],
+      crack,
+      seed: 811,
+      rot: maskRot,
+      rimInset: 0.085,
+    });
+
+    // Tanduk kiri & kanan + jambul di atas/luar topeng
+    drawHorn(g, ink, -0.56, 0.84, -1, 10, 0.96);
+    drawHorn(g, ink, 0.58, 0.80, 1, 6, 1.02);
+
+    g.fillStyle = ink(PAL.coatDark);
+    g.beginPath();
+    g.moveTo(-0.34, 1.04);
+    g.quadraticCurveTo(-0.18, 1.38, 0.04, 1.14);
+    g.quadraticCurveTo(0.20, 1.34, 0.34, 1.02);
+    g.quadraticCurveTo(0.00, 0.92, -0.34, 1.04);
+    g.closePath();
+    g.fill();
   } else {
+    // Tanduk kiri & kanan melengkung ke atas-dalam di belakang jambul dahi
+    drawHorn(g, ink, -0.56, 0.84, -1, 10, 0.96);
+    drawHorn(g, ink, 0.58, 0.80, 1, 6, 1.02);
+
+    // Kepala utama bulat-gemuk (menghadap kiri 3/4)
+    g.fillStyle = ink(PAL.coat);
+    g.beginPath();
+    g.moveTo(-0.08, 1.18);
+    g.bezierCurveTo(0.76, 1.18, 1.24, 0.66, 1.18, -0.06);
+    g.bezierCurveTo(1.12, -0.74, 0.56, -1.14, -0.22, -1.14);
+    g.bezierCurveTo(-0.92, -1.14, -1.26, -0.64, -1.22, 0.08);
+    g.bezierCurveTo(-1.18, 0.76, -0.74, 1.18, -0.08, 1.18);
+    g.closePath();
+    g.fill();
+
+    // Sorotan hangat di dahi kiri-atas (print)
+    g.fillStyle = ink(PAL.coatLight, 'print');
+    g.save();
+    g.globalAlpha = 0.36;
+    fillEllipse(g, -0.22, 0.68, 0.56, 0.24, 0.14);
+    g.restore();
+
+    // Jambul bulu kecil lucu di antara pangkal tanduk
+    g.fillStyle = ink(PAL.coatDark);
+    g.beginPath();
+    g.moveTo(-0.34, 1.04);
+    g.quadraticCurveTo(-0.18, 1.38, 0.04, 1.14);
+    g.quadraticCurveTo(0.20, 1.34, 0.34, 1.02);
+    g.quadraticCurveTo(0.00, 0.92, -0.34, 1.04);
+    g.closePath();
+    g.fill();
+
+    // Moncong krem pucat (#e9d6bd) lebar-bulat di bagian bawah wajah
+    g.fillStyle = ink(PAL.muzzle);
+    g.beginPath();
+    g.moveTo(-0.42, -0.18);
+    g.bezierCurveTo(0.24, -0.16, 0.62, -0.44, 0.54, -0.84);
+    g.bezierCurveTo(0.46, -1.20, -0.02, -1.34, -0.54, -1.30);
+    g.bezierCurveTo(-1.08, -1.26, -1.34, -0.96, -1.26, -0.56);
+    g.bezierCurveTo(-1.18, -0.24, -0.82, -0.18, -0.42, -0.18);
+    g.closePath();
+    g.fill();
+
+    // Bayangan bawah moncong (print)
+    g.fillStyle = ink(PAL.muzzleShade, 'print');
+    g.save();
+    g.globalAlpha = 0.45;
+    fillEllipse(g, -0.36, -1.06, 0.68, 0.16, 0.04);
+    g.restore();
+
+    // Lubang hidung lucu di moncong krem
+    g.fillStyle = ink(PAL.coatDeep, 'print');
+    fillEllipse(g, -0.82, -0.66, 0.13, 0.09, -0.32);
+    fillEllipse(g, -0.16, -0.66, 0.13, 0.09, 0.28);
+
     // Wajah asli Banteng di pose 05_bebas: mata besar hitam berkilau ramah, pipi merah muda, senyum ceria
     // Pipi merah muda lembut
     g.fillStyle = ink(PAL.cheek);

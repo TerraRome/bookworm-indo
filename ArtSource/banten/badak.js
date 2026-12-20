@@ -3,7 +3,7 @@
 // Semua pose menghadap ke KIRI (arah pahlawan), tampak 3/4 samping, kaki di y = 0, tengah x = 0.
 
 import { INK } from './karakter_common.js';
-import { drawTopeng, drawTopengFragment } from './topeng_senyap.js';
+import { drawFaceMask, drawTopengFragment } from './topeng_senyap.js';
 
 const PAL = {
   skinLight: '#a9b39d',
@@ -291,6 +291,22 @@ function drawArmoredBody(g, ink, cx, cy, {
   g.restore();
 }
 
+// Kontur Topeng Senyap Badak: menutup penuh muka dari dahi sampai ujung moncong & dagu
+function traceRhinoMaskOutline(g) {
+  g.beginPath();
+  // Dahi di antara kedua telinga
+  g.moveTo(0.56, 0.86);
+  g.bezierCurveTo(0.20, 1.24, -0.44, 1.28, -0.88, 1.06);
+  g.bezierCurveTo(-1.18, 0.88, -1.32, 0.56, -1.44, 0.34);
+  // Menutup penuh moncong badak yang memanjang ke kiri
+  g.bezierCurveTo(-1.74, 0.16, -1.84, -0.22, -1.68, -0.60);
+  g.bezierCurveTo(-1.50, -0.96, -1.04, -1.08, -0.42, -1.04);
+  // Rahang bawah & pipi kanan
+  g.bezierCurveTo(0.16, -1.00, 0.62, -0.68, 0.72, -0.06);
+  g.bezierCurveTo(0.76, 0.36, 0.70, 0.68, 0.56, 0.86);
+  g.closePath();
+}
+
 // Kepala badak jawa menghadap KIRI (3/4 samping)
 // masked = true untuk pose 01-04 (Topeng Senyap), false untuk pose 05_bebas (wajah ramah asli)
 function drawRhinoHead(g, ink, hx, hy, {
@@ -305,7 +321,7 @@ function drawRhinoHead(g, ink, hx, hy, {
   g.translate(hx, hy);
   if (rot) g.rotate(rot);
 
-  // Telinga jauh (kiri-atas kepala, di atas topeng)
+  // Telinga jauh (kiri-atas kepala, di luar topeng)
   drawRhinoEar(g, ink, -0.24, 1.18, earBackRot, 0.94, true);
 
   // Bentuk kepala bulat gemuk menyambung ke moncong ke arah kiri
@@ -332,39 +348,36 @@ function drawRhinoHead(g, ink, hx, hy, {
   g.closePath();
   g.fill();
 
-  // Telinga dekat (kanan-atas kepala, di atas topeng)
-  drawRhinoEar(g, ink, 0.44, 1.12, earFrontRot, 1.04, false);
-
   if (masked) {
-    // Topeng Senyap menutupi wajah (dari dahi sampai pangkal moncong)
-    drawTopeng(g, ink, -0.36, 0.14, 0.92, { rot: 0.08, crack });
-
-    // Ujung moncong menyembul di bawah/depan topeng
-    g.fillStyle = ink(PAL.skinLight);
-    g.beginPath();
-    g.moveTo(-0.98, 0.10);
-    g.bezierCurveTo(-1.46, 0.16, -1.78, -0.12, -1.68, -0.54);
-    g.bezierCurveTo(-1.58, -0.90, -1.16, -0.98, -0.74, -0.84);
-    g.bezierCurveTo(-0.64, -0.54, -0.72, -0.14, -0.98, 0.10);
-    g.closePath();
-    g.fill();
-
-    // Lubang hidung kecil di moncong (print)
-    g.fillStyle = ink(PAL.skinDeep, 'print');
-    fillEllipse(g, -1.36, -0.34, 0.11, 0.075, -0.35);
-
-    // Garis mulut datar/tegas kecil di ujung bawah moncong (print)
-    g.strokeStyle = ink(INK, 'print');
-    g.lineWidth = 0.036;
+    // Tali kertas tipis pengikat topeng ke belakang kepala
+    g.strokeStyle = ink('#4a3c34', 'print');
+    g.lineWidth = 0.075;
     g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(-1.48, -0.66);
-    g.quadraticCurveTo(-1.14, -0.74, -0.84, -0.62);
+    g.moveTo(0.58, 0.22);
+    g.quadraticCurveTo(0.76, 0.28, 0.86, 0.24);
     g.stroke();
 
-    // Cula SATU menyembul di depan/atas moncong di luar topeng
+    // Topeng Senyap menutup penuh seluruh muka (dahi sampai ujung moncong & dagu)
+    drawFaceMask(g, ink, traceRhinoMaskOutline, {
+      eyes: [
+        [-0.64, 0.24, 0.22],
+        [0.04, 0.26, 0.26],
+      ],
+      crack,
+      seed: 711,
+      rimInset: 0.085,
+    });
+
+    // Telinga dekat (di atas/luar topeng)
+    drawRhinoEar(g, ink, 0.44, 1.12, earFrontRot, 1.04, false);
+
+    // Cula SATU menembus/menonjol keluar dari bagian depan topeng
     drawSingleHorn(g, ink, -1.30, 0.08, 0.42, 0.96);
   } else {
+    // Telinga dekat
+    drawRhinoEar(g, ink, 0.44, 1.12, earFrontRot, 1.04, false);
+
     // Pose 05_bebas: wajah asli Badak Jawa tanpa topeng — ramah & ceria!
     // Moncong bulat lembut
     g.fillStyle = ink(PAL.skinLight);

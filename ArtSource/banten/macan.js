@@ -3,7 +3,7 @@
 // Si Kumbang (kanan, belakang): macan kumbang hitam kebiruan #2f3446, kilau #47506a, tutul roset #232838.
 
 import { INK } from './karakter_common.js';
-import { drawTopeng, drawTopengFragment } from './topeng_senyap.js';
+import { drawFaceMask, drawTopengFragment } from './topeng_senyap.js';
 
 const PAL = {
   // Si Kapuk (macan putih krem)
@@ -365,26 +365,22 @@ function drawHappyTigerFace(g, ink, {
   g.stroke();
 }
 
-// Serpih kertas tambahan di tepi topeng saat crack tinggi (pose 03_kena)
-function drawMaskSplinters(g, ink, cx, cy, s) {
-  g.save();
-  g.translate(cx, cy);
-  g.fillStyle = ink(PAL.maskEdge);
+// Kontur Topeng Senyap Macan: bulat lebar mengikuti kepala kucing besar termasuk pipi & moncong
+function traceTigerMaskOutline(g, facingShift = -0.16) {
+  const sx = facingShift;
   g.beginPath();
-  g.moveTo(-0.78 * s, 0.62 * s);
-  g.lineTo(-1.12 * s, 0.84 * s);
-  g.lineTo(-0.62 * s, 0.84 * s);
+  // Dahi lebar di antara kedua telinga
+  g.moveTo(sx, 1.14);
+  // Pipi kanan lebar membulat (mengikuti pipi kucing besar)
+  g.bezierCurveTo(0.76 + sx * 0.2, 1.12, 1.32, 0.72, 1.42, 0.14);
+  g.bezierCurveTo(1.52, -0.36, 1.24, -0.86, 0.76, -1.08);
+  // Menutup penuh moncong & dagu bulat kucing besar
+  g.bezierCurveTo(0.36, -1.24, -0.02, -1.26, sx - 0.10, -1.24);
+  g.bezierCurveTo(-0.78, -1.22, -1.32, -0.90, -1.46, -0.44);
+  // Pipi kiri lebar kembali ke dahi
+  g.bezierCurveTo(-1.58, 0.04, -1.42, 0.62, -1.12, 0.92);
+  g.bezierCurveTo(-0.88, 1.12, -0.52, 1.14, sx, 1.14);
   g.closePath();
-  g.fill();
-
-  g.fillStyle = ink(PAL.maskCrack);
-  g.beginPath();
-  g.moveTo(0.84 * s, -0.42 * s);
-  g.lineTo(1.16 * s, -0.56 * s);
-  g.lineTo(0.76 * s, -0.68 * s);
-  g.closePath();
-  g.fill();
-  g.restore();
 }
 
 // ---------------------------------------------------------------------------
@@ -511,30 +507,30 @@ function drawKumbang(g, ink, pose = 'standby') {
   g.translate(hx, hy);
   g.rotate(headTilt);
 
-  // Telinga bulat kecil khas macan + bintik belakang (telinga kiri sedikit lebih kecil krn 3/4)
+  // Telinga bulat kecil khas macan + bintik belakang
   const earBack = isSerang ? -0.16 : isKena ? -0.24 : isJurus ? -0.12 : 0;
-  drawTigerEar(g, ink, -0.92, 1.02, 0.38, 0.26 - earBack, PAL.kumbangBase, PAL.kumbangEarInner, PAL.kumbangEarSpot, true);
-  drawTigerEar(g, ink, 0.88, 1.00, 0.42, -0.24 + earBack, PAL.kumbangBase, PAL.kumbangEarInner, PAL.kumbangEarSpot, false);
-
-  // Bentuk kepala macan lebar dengan pipi bercambang
-  g.fillStyle = ink(PAL.kumbangBase);
-  traceTigerHead(g, -0.16);
-  g.fill();
-
-  // Kilau biru di ubun-ubun
-  g.fillStyle = ink(PAL.kumbangSheen, 'print');
-  fillEllipse(g, -0.34, 0.82, 0.66, 0.28, 0.16);
-
-  // Tutul roset di pipi kanan & dahi
-  drawPantherRosette(g, ink, 0.96, 0.40, 0.17, 0.1);
-  drawPantherRosette(g, ink, 1.12, -0.18, 0.18, -0.2);
-  drawPantherRosette(g, ink, 0.80, -0.68, 0.16, 0.3);
-
-  // Bulu wajah lebih biru terang #5a6584 di sekitar topeng/moncong agar topeng hitam kontras tajam!
-  g.fillStyle = ink(PAL.kumbangFaceHalo);
-  fillEllipse(g, -0.28, -0.14, 1.24, 0.94, 0.04);
 
   if (isBebas) {
+    drawTigerEar(g, ink, -0.92, 1.02, 0.38, 0.26 - earBack, PAL.kumbangBase, PAL.kumbangEarInner, PAL.kumbangEarSpot, true);
+    drawTigerEar(g, ink, 0.88, 1.00, 0.42, -0.24 + earBack, PAL.kumbangBase, PAL.kumbangEarInner, PAL.kumbangEarSpot, false);
+
+    // Bentuk kepala macan lebar dengan pipi bercambang
+    g.fillStyle = ink(PAL.kumbangBase);
+    traceTigerHead(g, -0.16);
+    g.fill();
+
+    // Kilau biru di ubun-ubun
+    g.fillStyle = ink(PAL.kumbangSheen, 'print');
+    fillEllipse(g, -0.34, 0.82, 0.66, 0.28, 0.16);
+
+    // Tutul roset di pipi kanan & dahi
+    drawPantherRosette(g, ink, 0.96, 0.40, 0.17, 0.1);
+    drawPantherRosette(g, ink, 1.12, -0.18, 0.18, -0.2);
+    drawPantherRosette(g, ink, 0.80, -0.68, 0.16, 0.3);
+
+    g.fillStyle = ink(PAL.kumbangFaceHalo);
+    fillEllipse(g, -0.28, -0.14, 1.24, 0.94, 0.04);
+
     drawHappyTigerFace(g, ink, {
       eyeCol: PAL.kumbangEye,
       eyeDeep: PAL.kumbangEyeDeep,
@@ -543,38 +539,29 @@ function drawKumbang(g, ink, pose = 'standby') {
       whiskerCol: '#9aa9cc',
     });
   } else {
-    // Bantalan moncong lebar biru terang menyembul di bawah topeng
-    g.fillStyle = ink(PAL.kumbangMuzzle);
-    fillEllipse(g, -0.58, -0.68, 0.42, 0.28, 0.08);
-    fillEllipse(g, 0.00, -0.68, 0.40, 0.28, -0.08);
+    // Bentuk kepala macan di belakang topeng (pipi bercambang tetap menjaga siluet kepala)
+    g.fillStyle = ink(PAL.kumbangBase);
+    traceTigerHead(g, -0.16);
+    g.fill();
 
-    // Kumis macan (print)
-    g.strokeStyle = ink('#a5b4d6', 'print');
-    g.lineWidth = 0.036;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-0.88, -0.46); g.lineTo(-1.42, -0.36);
-    g.moveTo(-0.90, -0.62); g.lineTo(-1.42, -0.68);
-    g.moveTo(0.46, -0.46);  g.lineTo(1.12, -0.38);
-    g.moveTo(0.46, -0.62);  g.lineTo(1.12, -0.68);
-    g.stroke();
-
-    // Posisi topeng 3/4 menghadap kiri + tepi terang #4a4458 & cahaya ungu kusam agar sangat terbaca
-    const mx = -0.30;
-    const my = 0.04;
-    const ms = 0.94;
-
-    // Cahaya ungu kusam tipis di sekeliling tepi topeng Kumbang
-    g.fillStyle = ink(PAL.kumbangMaskGlow);
-    fillEllipse(g, mx, my, ms * 1.11, ms * 0.99, 0.03);
-
-    // Tepi kertas topeng lebih terang #4a4458 yang tebal
-    g.fillStyle = ink(PAL.kumbangMaskRim);
-    fillEllipse(g, mx, my, ms * 1.05, ms * 0.94, 0.03);
-
+    // Topeng Senyap muka-penuh mengikuti kepala Kumbang, tepi #4a4458 lebih tebal + kilau tipis
     const crack = isKena ? 0.94 : isJurus ? 0.22 : 0.10;
-    drawTopeng(g, ink, mx, my, ms, { rot: 0.03, crack });
-    if (isKena) drawMaskSplinters(g, ink, mx, my, ms);
+    drawFaceMask(g, ink, (ctx) => traceTigerMaskOutline(ctx, -0.16), {
+      eyes: [
+        [-0.70, 0.20, 0.25],
+        [0.20, 0.21, 0.28],
+      ],
+      crack,
+      seed: 911,
+      rot: 0.03,
+      rimColor: PAL.kumbangMaskRim,
+      rimInset: 0.13,
+      rimHighlight: PAL.kumbangMaskGlow,
+    });
+
+    // Telinga bulat kecil di luar/atas topeng
+    drawTigerEar(g, ink, -0.92, 1.02, 0.38, 0.26 - earBack, PAL.kumbangBase, PAL.kumbangEarInner, PAL.kumbangEarSpot, true);
+    drawTigerEar(g, ink, 0.88, 1.00, 0.42, -0.24 + earBack, PAL.kumbangBase, PAL.kumbangEarInner, PAL.kumbangEarSpot, false);
   }
 
   g.restore();
@@ -751,27 +738,28 @@ function drawKapuk(g, ink, pose = 'standby') {
 
   // Telinga bulat kecil khas macan + bintik putih di belakang
   const earBack = isSerang ? -0.16 : isKena ? -0.24 : isJurus ? -0.12 : 0;
-  drawTigerEar(g, ink, -0.90, 0.98, 0.37, 0.26 - earBack, PAL.kapukBase, PAL.kapukEarInner, PAL.kapukEarSpot, true);
-  drawTigerEar(g, ink, 0.86, 0.96, 0.41, -0.24 + earBack, PAL.kapukBase, PAL.kapukEarInner, PAL.kapukEarSpot, false);
-
-  // Kepala lebar bercambang
-  g.fillStyle = ink(PAL.kapukBase);
-  traceTigerHead(g, -0.16);
-  g.fill();
-
-  // Loreng dahi tegas (pola klasik macan) + loreng pipi bercambang
-  drawTigerStripe(g, ink, -0.22, 1.02, 0.56, 0.12, 0.04, 0.10);
-  drawTigerStripe(g, ink, -0.22, 0.78, 0.72, 0.12, 0.04, 0.10);
-  drawTigerStripe(g, ink, -0.22, 0.56, 0.44, 0.10, 0.04, 0.06);
-  // Pipi kanan bercambang (lebar krn 3/4 kiri)
-  drawTigerStripe(g, ink, 1.06, 0.30, 0.72, 0.13, -0.26, 0.10);
-  drawTigerStripe(g, ink, 1.16, -0.10, 0.76, 0.14, -0.12, 0.10);
-  drawTigerStripe(g, ink, 1.02, -0.52, 0.66, 0.13, 0.08, 0.08);
-  // Pipi kiri
-  drawTigerStripe(g, ink, -1.16, 0.24, 0.52, 0.11, 0.24, -0.08);
-  drawTigerStripe(g, ink, -1.20, -0.16, 0.54, 0.11, 0.12, -0.08);
 
   if (isBebas) {
+    drawTigerEar(g, ink, -0.90, 0.98, 0.37, 0.26 - earBack, PAL.kapukBase, PAL.kapukEarInner, PAL.kapukEarSpot, true);
+    drawTigerEar(g, ink, 0.86, 0.96, 0.41, -0.24 + earBack, PAL.kapukBase, PAL.kapukEarInner, PAL.kapukEarSpot, false);
+
+    // Kepala lebar bercambang
+    g.fillStyle = ink(PAL.kapukBase);
+    traceTigerHead(g, -0.16);
+    g.fill();
+
+    // Loreng dahi tegas (pola klasik macan) + loreng pipi bercambang
+    drawTigerStripe(g, ink, -0.22, 1.02, 0.56, 0.12, 0.04, 0.10);
+    drawTigerStripe(g, ink, -0.22, 0.78, 0.72, 0.12, 0.04, 0.10);
+    drawTigerStripe(g, ink, -0.22, 0.56, 0.44, 0.10, 0.04, 0.06);
+    // Pipi kanan bercambang (lebar krn 3/4 kiri)
+    drawTigerStripe(g, ink, 1.06, 0.30, 0.72, 0.13, -0.26, 0.10);
+    drawTigerStripe(g, ink, 1.16, -0.10, 0.76, 0.14, -0.12, 0.10);
+    drawTigerStripe(g, ink, 1.02, -0.52, 0.66, 0.13, 0.08, 0.08);
+    // Pipi kiri
+    drawTigerStripe(g, ink, -1.16, 0.24, 0.52, 0.11, 0.24, -0.08);
+    drawTigerStripe(g, ink, -1.20, -0.16, 0.54, 0.11, 0.12, -0.08);
+
     drawHappyTigerFace(g, ink, {
       eyeCol: PAL.kapukEye,
       eyeDeep: PAL.kapukEyeDeep,
@@ -780,29 +768,27 @@ function drawKapuk(g, ink, pose = 'standby') {
       whiskerCol: '#8b7458',
     });
   } else {
-    // Moncong lebar putih krem menyembul di bawah topeng
-    g.fillStyle = ink(PAL.kapukLight);
-    fillEllipse(g, -0.56, -0.66, 0.42, 0.28, 0.08);
-    fillEllipse(g, 0.02, -0.66, 0.40, 0.28, -0.08);
+    // Kepala lebar bercambang di belakang topeng
+    g.fillStyle = ink(PAL.kapukBase);
+    traceTigerHead(g, -0.16);
+    g.fill();
 
-    // Kumis macan (print)
-    g.strokeStyle = ink('#8b7458', 'print');
-    g.lineWidth = 0.036;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-0.86, -0.46); g.lineTo(-1.40, -0.36);
-    g.moveTo(-0.88, -0.62); g.lineTo(-1.40, -0.68);
-    g.moveTo(0.46, -0.46);  g.lineTo(1.10, -0.38);
-    g.moveTo(0.46, -0.62);  g.lineTo(1.10, -0.68);
-    g.stroke();
-
-    // Topeng diposisikan 3/4 kiri
-    const mx = -0.28;
-    const my = 0.04;
-    const ms = 0.92;
+    // Topeng Senyap muka-penuh mengikuti kepala Kapuk (pipi & moncong tertutup penuh)
     const crack = isKena ? 0.92 : isJurus ? 0.20 : 0.08;
-    drawTopeng(g, ink, mx, my, ms, { rot: 0.04, crack });
-    if (isKena) drawMaskSplinters(g, ink, mx, my, ms);
+    drawFaceMask(g, ink, (ctx) => traceTigerMaskOutline(ctx, -0.16), {
+      eyes: [
+        [-0.70, 0.20, 0.25],
+        [0.20, 0.21, 0.28],
+      ],
+      crack,
+      seed: 921,
+      rot: 0.04,
+      rimInset: 0.088,
+    });
+
+    // Telinga bulat kecil di luar/atas topeng
+    drawTigerEar(g, ink, -0.90, 0.98, 0.37, 0.26 - earBack, PAL.kapukBase, PAL.kapukEarInner, PAL.kapukEarSpot, true);
+    drawTigerEar(g, ink, 0.86, 0.96, 0.41, -0.24 + earBack, PAL.kapukBase, PAL.kapukEarInner, PAL.kapukEarSpot, false);
   }
 
   g.restore();
