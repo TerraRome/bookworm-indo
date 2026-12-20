@@ -703,7 +703,7 @@ public partial class BattleGame : MonoBehaviour
         RestoreTimeScale();
         ClearFxPool();
         busy = false;
-        if (isDebugMode) save = SaveStore.Load(); // buang save sementara mode debug
+        if (isDebugMode) { save = SaveStore.Load(); run = null; } // buang save & run sementara mode debug
         isDebugMode = false;
         screenState = 0;
         HidePilotPanels();
@@ -741,7 +741,7 @@ public partial class BattleGame : MonoBehaviour
 
     void RestartActiveRun()
     {
-        if (run != null) StartBantenRun();
+        if (run != null) { run = null; ShowTas(StartBantenRun); } // Banten: ulang lewat Tas Pusaka
         else StartNewRunOnMap();
     }
 

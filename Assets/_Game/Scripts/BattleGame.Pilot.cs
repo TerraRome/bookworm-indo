@@ -964,6 +964,7 @@ public partial class BattleGame
         kartuPusaka.text = $"{k.pusakaNama}. {k.pusakaDesc}";
         kartuKata.text = $"\"{k.kataDaerah}\" = {k.artiKata} ({k.bahasa})";
         if (System.Enum.TryParse<PusakaId>(p.pusaka, out var pid)) kartuPusakaIcon.sprite = PusakaIcon(pid);
+        kartuNewBanner.text = $"Kartu Provinsi {p.nama} didapat!  {k.pusakaNama} masuk Tas Pusaka!";
         if (baruDidapat) StartCoroutine(Pop(kartuPanel.transform.GetChild(1), 1.06f));
     }
 
@@ -1019,7 +1020,7 @@ public partial class BattleGame
         Place(kartuPusakaIcon.rectTransform, -385f, -420f, 100f, 100f);
         kartuKata = KartuSection(c, "Kata daerah", -560f, 70f);
 
-        kartuNewBanner = MakeText(kartuPanel.transform, "Kartu Provinsi didapat!  Golok Ciomas masuk Tas Pusaka!", 30, PaperInk, true);
+        kartuNewBanner = MakeText(kartuPanel.transform, "", 30, PaperInk, true);
         AnchorTo(kartuNewBanner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -40f));
         kartuNewBanner.rectTransform.sizeDelta = new Vector2(1040f, 60f);
 
