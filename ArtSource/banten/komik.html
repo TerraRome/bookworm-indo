@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Komik Bisu Banten — Papercraft Export</title>
+</head>
+<body>
+<script type="module">
+  import { run, save, show, loadImage, exporting } from './lib/page.js';
+  import {
+    renderPanel1,
+    renderPanel2,
+    renderPanel3,
+    renderPanel4,
+    renderPanel5,
+    renderPanel6,
+    renderPanelAkhir,
+    renderComicPreview,
+  } from './komik.js';
+
+  run(async () => {
+    const [
+      heroStandby,
+      heroSerang,
+      heroJurus,
+      badakSerang,
+      badakBebas,
+      bantengBebas,
+      macanStandby,
+      macanBebas,
+      robek1,
+      robek2,
+      robek3,
+      petaBanten,
+      bgBantenLama,
+    ] = await Promise.all([
+      loadImage('/artsource/hero_papercraft/cutouts/hero_01_standby.png'),
+      loadImage('/artsource/hero_papercraft/cutouts/hero_02_serang.png'),
+      loadImage('/artsource/hero_papercraft/cutouts/hero_04_jurus.png'),
+      loadImage('/artsource/banten/cutouts/badak_02_serang.png'),
+      loadImage('/artsource/banten/cutouts/badak_05_bebas.png'),
+      loadImage('/artsource/banten/cutouts/banteng_05_bebas.png'),
+      loadImage('/artsource/banten/cutouts/macan_01_standby.png'),
+      loadImage('/artsource/banten/cutouts/macan_05_bebas.png'),
+      loadImage('/artsource/banten/cutouts/topeng_robek_1.png'),
+      loadImage('/artsource/banten/cutouts/topeng_robek_2.png'),
+      loadImage('/artsource/banten/cutouts/topeng_robek_3.png'),
+      loadImage('/artsource/banten/peta/peta_banten.png'),
+      loadImage('/artsource/banten/latar/bg_banten_lama_full.png'),
+    ]);
+
+    const assets = {
+      heroStandby,
+      heroSerang,
+      heroJurus,
+      badakSerang,
+      badakBebas,
+      bantengBebas,
+      macanStandby,
+      macanBebas,
+      robek1,
+      robek2,
+      robek3,
+      petaBanten,
+      bgBantenLama,
+    };
+
+    const panels = [
+      renderPanel1(assets),
+      renderPanel2(assets),
+      renderPanel3(assets),
+      renderPanel4(assets),
+      renderPanel5(assets),
+      renderPanel6(assets),
+    ];
+    const akhir = renderPanelAkhir(assets);
+    const pratinjau = renderComicPreview(panels, akhir);
+
+    for (let i = 0; i < panels.length; i++) {
+      await save(`komik/komik_banten_${i + 1}.png`, panels[i]);
+      if (!exporting) show(panels[i], `komik_banten_${i + 1}.png`);
+    }
+    await save('komik/komik_akhir_banten.png', akhir);
+    await save('komik/komik_pratinjau.png', pratinjau);
+
+    if (!exporting) {
+      show(akhir, 'komik_akhir_banten.png');
+      show(pratinjau, 'komik_pratinjau.png');
+    }
+  });
+</script>
+</body>
+</html>
