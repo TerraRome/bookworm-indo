@@ -13,6 +13,29 @@ public class ProvinsiData
     public string pusaka;
     public string[] stages;
     public MusuhData[] musuh;
+    public KartuData kartu;
+}
+
+[Serializable]
+public class KartuData
+{
+    public string gambar;
+    public string rumahAdat;
+    public HewanKartu[] hewan;
+    public string legendaNama;
+    public string legenda;
+    public string pusakaNama;
+    public string pusakaDesc;
+    public string kataDaerah;
+    public string artiKata;
+    public string bahasa;
+}
+
+[Serializable]
+public class HewanKartu
+{
+    public string nama;
+    public string status;
 }
 
 [Serializable]
@@ -44,6 +67,9 @@ public class SaveData
     public List<string> provinsiBebas = new List<string>();
     public List<string> kartu = new List<string>();
     public bool komikPembuka;
+    // Pusaka yang dibawa (maks 3). Selama loadoutDiatur == false, otomatis 3 pusaka pertama di tas.
+    public List<string> loadout = new List<string>();
+    public bool loadoutDiatur;
 
     public void EnsureInitialized()
     {
@@ -51,6 +77,7 @@ public class SaveData
         if (sabuk == null) sabuk = new List<string>();
         if (provinsiBebas == null) provinsiBebas = new List<string>();
         if (kartu == null) kartu = new List<string>();
+        if (loadout == null) loadout = new List<string>();
     }
 
     public bool TryAddItem(ItemId id)
@@ -76,12 +103,34 @@ public class SaveData
         sabuk.RemoveAt(slot);
     }
 
+    // Ketuk pusaka di Tas: masuk/keluar loadout. False bila tidak dimiliki atau loadout sudah penuh.
+    public bool ToggleLoadout(string id)
+    {
+        EnsureInitialized();
+        if (!pusaka.Contains(id)) return false;
+        var current = Loadout();
+        loadout.Clear();
+        foreach (var p in current) loadout.Add(p.ToString());
+        loadoutDiatur = true;
+        if (loadout.Remove(id)) return true;
+        if (loadout.Count >= Battle.MaxPusaka) return false;
+        loadout.Add(id);
+        return true;
+    }
+
+    public bool InLoadout(string id)
+    {
+        foreach (var p in Loadout()) if (p.ToString() == id) return true;
+        return false;
+    }
+
     public List<PusakaId> Loadout()
     {
         EnsureInitialized();
         var list = new List<PusakaId>(Battle.MaxPusaka);
-        foreach (var name in pusaka)
+        foreach (var name in loadoutDiatur ? loadout : pusaka)
         {
+            if (!pusaka.Contains(name)) continue;
             if (list.Count >= Battle.MaxPusaka) break;
             if (Enum.TryParse<PusakaId>(name, out var id) && !list.Contains(id))
                 list.Add(id);
@@ -247,7 +296,12 @@ public class BantenRun
     {
         Save.EnsureInitialized();
         if (!string.IsNullOrEmpty(Provinsi.pusaka) && !Save.pusaka.Contains(Provinsi.pusaka))
+        {
             Save.pusaka.Add(Provinsi.pusaka);
+            // pusaka baru langsung dibawa kalau loadout masih muat
+            if (Save.loadoutDiatur && Save.loadout.Count < Battle.MaxPusaka)
+                Save.loadout.Add(Provinsi.pusaka);
+        }
         if (!string.IsNullOrEmpty(Provinsi.id))
         {
             if (!Save.provinsiBebas.Contains(Provinsi.id))
@@ -255,5 +309,66 @@ public class BantenRun
             if (!Save.kartu.Contains(Provinsi.id))
                 Save.kartu.Add(Provinsi.id);
         }
+    }
+}
+
+public enum NodeState { Locked, Active, Done }
+
+// Album Nusantara + peta: 7 region, 38 provinsi. Urutan = halaman album.
+public static class Nusantara
+{
+    public class Region
+    {
+        public string id, nama;
+        public string[] provinsi;
+    }
+
+    public static readonly Region[] Regions =
+    {
+        new Region { id = "jawa", nama = "Jawa", provinsi = new[] { "banten", "dki_jakarta", "jawa_barat", "jawa_tengah", "di_yogyakarta", "jawa_timur" } },
+        new Region { id = "sumatra", nama = "Sumatra", provinsi = new[] { "aceh", "sumatera_utara", "sumatera_barat", "riau", "kepulauan_riau", "jambi", "bengkulu", "sumatera_selatan", "bangka_belitung", "lampung" } },
+        new Region { id = "kalimantan", nama = "Kalimantan", provinsi = new[] { "kalimantan_barat", "kalimantan_tengah", "kalimantan_selatan", "kalimantan_timur", "kalimantan_utara" } },
+        new Region { id = "sulawesi", nama = "Sulawesi", provinsi = new[] { "sulawesi_utara", "gorontalo", "sulawesi_tengah", "sulawesi_barat", "sulawesi_selatan", "sulawesi_tenggara" } },
+        new Region { id = "bali_nusa", nama = "Bali & Nusa Tenggara", provinsi = new[] { "bali", "nusa_tenggara_barat", "nusa_tenggara_timur" } },
+        new Region { id = "maluku", nama = "Maluku", provinsi = new[] { "maluku", "maluku_utara" } },
+        new Region { id = "papua", nama = "Papua", provinsi = new[] { "papua", "papua_barat", "papua_barat_daya", "papua_tengah", "papua_pegunungan", "papua_selatan" } },
+    };
+
+    public const int TotalProvinsi = 38;
+
+    // Region yang sudah punya provinsi bisa dimainkan. Pilot: hanya Jawa (Banten).
+    public static bool RegionAktif(string regionId) => regionId == "jawa";
+
+    public static bool TryFindSlot(string provinsiId, out int page, out int slot)
+    {
+        for (page = 0; page < Regions.Length; page++)
+        {
+            slot = Array.IndexOf(Regions[page].provinsi, provinsiId);
+            if (slot >= 0) return true;
+        }
+        page = slot = -1;
+        return false;
+    }
+
+    // Peta provinsi: stage 1-based. freed = jumlah musuh yang sudah bebas di run ini.
+    public static NodeState StageState(int stage, int freed, bool provinsiBebas, bool runAktif)
+    {
+        if (!runAktif && provinsiBebas) return NodeState.Done;
+        if (stage <= freed) return NodeState.Done;
+        return stage == freed + 1 ? NodeState.Active : NodeState.Locked;
+    }
+
+    // Kantong Tas Pusaka: pusaka dimiliki dulu, sisanya kosong (null = siluet tanda tanya).
+    public static string[] TasPockets(SaveData save, int pocketCount)
+    {
+        save.EnsureInitialized();
+        var res = new string[pocketCount];
+        int n = 0;
+        foreach (var p in save.pusaka)
+        {
+            if (n >= pocketCount) break;
+            if (Enum.TryParse<PusakaId>(p, out _)) res[n++] = p;
+        }
+        return res;
     }
 }

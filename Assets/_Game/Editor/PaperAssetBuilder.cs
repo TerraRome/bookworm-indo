@@ -129,6 +129,41 @@ public static class PaperAssetBuilder
         Debug.Log("ImportJavaMapOnly selesai: 3 lembar peta Jawa (Max Size 2048, ASTC_6x6) terimpor dan tersambung ke Main.unity.");
     }
 
+    // TASK-009: salin art layar pilot Banten dari ArtSource/banten ke Resources/Banten (dimuat lewat Resources.Load).
+    const string BantenResRoot = "Assets/_Game/Resources/Banten";
+    static readonly (string src, int maxSize)[] BantenArt =
+    {
+        ("komik/komik_banten_1.png", 2048), ("komik/komik_banten_2.png", 2048), ("komik/komik_banten_3.png", 2048),
+        ("komik/komik_banten_4.png", 2048), ("komik/komik_banten_5.png", 2048), ("komik/komik_banten_6.png", 2048),
+        ("komik/komik_akhir_banten.png", 2048),
+        ("peta/peta_banten.png", 2048), ("peta/peta_indonesia.png", 2048),
+        ("ikon/rumah_sulah_nyanda.png", 1024), ("ikon/tas_pusaka.png", 1024),
+        ("ikon/keris_aksara.png", 256), ("ikon/golok_ciomas.png", 256),
+        ("ikon/jamu_sehat.png", 256), ("ikon/daun_sirih.png", 256), ("ikon/sambal_pedas.png", 256),
+        ("cutouts/macan_01_standby.png", 256),
+        ("cutouts/topeng_robek_1.png", 256), ("cutouts/topeng_robek_2.png", 256), ("cutouts/topeng_robek_3.png", 256),
+    };
+    static readonly string[] BantenData = { "peta/peta_banten_data.json", "peta/peta_indonesia_data.json" };
+
+    [MenuItem("Game Word Block/Impor Art Banten (TASK-009)")]
+    public static void ImportBantenArt()
+    {
+        string srcRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "ArtSource", "banten"));
+        Directory.CreateDirectory(BantenResRoot);
+        File.WriteAllText(Path.Combine(BantenResRoot, ".gitattributes"),
+            "# small art kept as plain git blobs (LFS host unreachable from the cloud session)\n*.png -filter -diff -merge binary\n");
+        foreach (var (src, _) in BantenArt)
+            File.Copy(Path.Combine(srcRoot, src), Path.Combine(BantenResRoot, Path.GetFileName(src)), true);
+        foreach (var src in BantenData)
+            File.Copy(Path.Combine(srcRoot, src), Path.Combine(BantenResRoot, Path.GetFileName(src)), true);
+        AssetDatabase.Refresh();
+
+        foreach (var (src, maxSize) in BantenArt)
+            ConfigureTexture($"{BantenResRoot}/{Path.GetFileName(src)}", maxSize, new Vector2(0.5f, 0.5f), TextureImporterFormat.ASTC_6x6);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"ImportBantenArt selesai: {BantenArt.Length} PNG + {BantenData.Length} JSON di {BantenResRoot}.");
+    }
+
     static void ConfigureTexture(string assetPath, int maxSize, Vector2 pivot, TextureImporterFormat androidFmt)
     {
         var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;

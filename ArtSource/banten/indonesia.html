@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Peta Indonesia 7 region — Papercraft Export (TASK-009)</title>
+</head>
+<body>
+<script type="module">
+  import { run, save, show, canvas } from './lib/page.js';
+  import { buildLandLayer } from './peta.js';
+  import { rng } from '/papercraft-lib/paperkit-2d.js';
+
+  // Satu lembar: laut + 7 region garis pantai asli. Jawa hijau (aktif), region lain krem abu (Segera hadir).
+  // Label, kunci, dan tombol digambar di Unity dari peta_indonesia_data.json.
+  run(async () => {
+    const data = await (await fetch('peta/peta_indonesia_data.json')).json();
+    const [W, H] = data.canvas;
+    const c = canvas(W, H);
+    const g = c.getContext('2d');
+    const r = rng(83);
+
+    const sea = g.createLinearGradient(0, 0, 0, H);
+    sea.addColorStop(0, '#8ec3cf');
+    sea.addColorStop(1, '#6aa7b8');
+    g.fillStyle = sea;
+    g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(240,250,245,0.45)';
+    g.lineWidth = 2.4;
+    g.lineCap = 'round';
+    for (let i = 0; i < 90; i++) {
+      const x = 12 + r() * (W - 24), y = 12 + r() * (H - 24), rad = 6 + r() * 3;
+      g.beginPath();
+      g.arc(x, y, rad, Math.PI * 1.15, Math.PI * 1.85);
+      g.stroke();
+    }
+
+    const layer = (rings, active, seed) => buildLandLayer(W, H, rings, active
+      ? { rimWidth: 5, sandColor: '#f1e2b8', grassColor: '#b9c785', mottleA: '#a8bd74', mottleB: '#c9cf92', cutColor: 'rgba(74,40,18,0.75)', cutWidth: 1.4, highlight: true, seed }
+      : { rimWidth: 5, sandColor: '#e4dcc6', grassColor: '#cbc8b6', mottleA: '#bdb9a6', mottleB: '#d6d2c0', cutColor: 'rgba(105,76,48,0.55)', cutWidth: 1.2, highlight: true, seed });
+
+    for (const [i, reg] of data.regions.entries()) {
+      const card = layer(reg.rings, reg.id === 'jawa', 90 + i);
+      g.save();
+      g.filter = 'blur(3px)';
+      g.globalAlpha = 0.32;
+      g.drawImage(card, 3, 4);
+      g.restore();
+      g.drawImage(card, 0, 0);
+    }
+
+    await save('peta/peta_indonesia.png', c);
+    if (!document.location.search.includes('export=1')) show(c, 'peta_indonesia.png');
+  });
+</script>
+</body>
+</html>
