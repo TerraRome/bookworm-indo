@@ -14,11 +14,20 @@ Desain yang sudah dikunci (jangan diubah tanpa Terra):
 2. Papan 4x4, ketuk ubin dalam urutan bebas (tidak harus bersebelahan), isi ulang berbobot frekuensi huruf Indonesia.
 3. Giliran tanpa timer: kata -> damage -> musuh menyerang sekali. Acak papan memakan giliran.
 4. Damage = nilai huruf (huruf langka tinggi) x bonus panjang (naik tajam dari 5 huruf). Kata 6+ huruf memunculkan ubin spesial (api, sembuh).
-5. Kampanye peta per wilayah Nusantara, tiap bab ~10 pertarungan + boss. Bab 1 = Jawa. **Peta memakai bentuk pulau asli** (garis pantai nyata, tempat nyata sebagai node). Sekarang pilot saja: 3 node (Sunda Kelapa/Tuyul, Borobudur/Genderuwo, Gunung Bromo/Buto), node lain terkunci.
-6. **Tidak ada XP/level** (keputusan Terra 2026-12-06). Progres hanya lewat **pusaka** (3 slot, efek pasif seperti +HP, +damage) yang didapat selama satu run dan hilang saat run berakhir. Arah jangka panjang: **roguelike**.
+5. Kampanye se-Indonesia: **7 region, 38 provinsi**, 1 provinsi = 6 stage (lihat "Desain se-Indonesia" di bawah). **Peta memakai bentuk asli** (garis pantai nyata, tempat nyata sebagai node). Pilot sekarang: **Banten saja** (2026-12-13, menggantikan pilot Jawa 3 node).
+6. **Tidak ada XP/level/Jurus pemain.** Roguelike: 1 run = 1 provinsi. Pusaka provinsi didapat saat provinsi bebas dan **permanen** di Tas Pusaka; bawa maks 3 per run (diperbarui 2026-12-13).
 7. Kata valid: kata dasar + berimbuhan baku; tolak nama diri, singkatan, kata kasar.
 8. Uang: rewarded ads utama, interstitial jarang hanya di antara pertarungan, Remove Ads murah. Tidak ada pay-to-win, pusaka tidak dijual.
-9. Musuh: serangan biasa + 1 jurus yang diberi tanda dulu (telegraph). Tuyul mencuri huruf, Genderuwo mengunci 2 ubin sampai ada kata 5+ huruf, Buto mengumpulkan tenaga lalu menghantam.
+9. Musuh: serangan biasa + 1 debuff yang diberi tanda dulu (telegraph) + buff pasif, dari "kotak bumbu" 12 efek (TASK-008). Tuyul mencuri huruf, Genderuwo mengunci 2 ubin, Buto mengumpulkan tenaga lalu menghantam.
+
+## Desain se-Indonesia (keputusan Terra, 2026-12-13)
+Dokumen lengkap: https://claude.ai/artifact/1RYGLc3W2NFEJZcRRGSTot
+- Cerita: entitas orisinal **Sang Senyap** (nama sementara) memakan kata dan bahasa Nusantara; hewan khas dan urban legend jadi liar. Jek (dari Jawa) membebaskan 7 region, lalu melawan Sang Senyap di pertarungan terakhir. Cerita disampaikan lewat **komik bisu** (panel tanpa tulisan; kata kembali ke panel saat region bebas).
+- Stage per provinsi: 1-4 dua hewan khas provinsi, 5 elite (hewan sama + buff), 6 penjaga = urban legend provinsi (latar rumah adat, atau situs sejarah bila rumah adatnya milik komunitas beradat ketat), bos region di provinsi terakhir tiap region.
+- **Topeng Senyap:** hewan tidak pernah dilukai. Kata pemain merobek topeng; menang = hewan **bebas**. Pakai kata "bebaskan", bukan "kalahkan".
+- Hadiah stage 1-5: pilih 1 dari 3 (berkah run + item). Item di sabuk maks 3, permanen. Pusaka = benda budaya asli provinsi, pusaka awal hanya Keris Aksara.
+- Edukasi: Kartu Provinsi (rumah adat, ibu kota, hewan + status konservasi, legenda, pusaka, 1 kata daerah) di Album Nusantara 7 halaman.
+- Hak cipta dan budaya: cek lisensi semua aset/lore; jangan tiru desain film/game modern; gambar tempat dan benda budaya **terinspirasi**, tidak persis, tidak merusak citra Indonesia; hindari roh/tempat yang masih sakral (mis. roh adat Papua).
 
 ## Gaya art: PAPERCRAFT (FINAL, 2026-12-06, menggantikan "soft 2D vector")
 Terra memutuskan **semua** visual pakai gaya **papercraft**: karakter, musuh, background, peta, dan UI terlihat seperti diorama kertas karton yang digunting dan ditumpuk. Mesin gambar: `paperkit-2d.js` dari github.com/xikhar/papercraft (MIT, gratis).
@@ -56,9 +65,16 @@ Terra memutuskan **semua** visual pakai gaya **papercraft**: karakter, musuh, ba
 - `Resources/kata.txt` — 78.058 kata (huruf a-z, 3-16 huruf), dari za/id-wordlist (Public Domain). Belum difilter kata kasar/nama diri.
 - `Scenes/Main.unity` — scene utama.
 - `ArtSource/papercraft/dunia/peta_jawa/` — peta Bab 1 dari garis pantai Jawa asli (Natural Earth, public domain): 3 lembar dasar 1440x1920, `peta_jawa_data.json` (node + posisi), mockup HP. Sumber `ArtSource/papercraft/source/java_map.js` + `j.html`.
+- `tools/balance_banten.py` — simulasi run Banten 6 stage + efek kotak bumbu (memakai `balance_sim.py`). Angka musuh Banten di TASK-008 berasal dari sini.
 - `tools/balance_sim.py` — simulasi balancing (Python + numpy, di luar Unity) yang meniru aturan `BattleLogic.cs` dengan kamus asli. Kalau angka di `BattleLogic.cs` berubah, ubah juga di sini.
 
 ## Langkah berikutnya
+Pilot Banten (2026-12-13), urutan:
+1. **TASK-007** (`tasks/TASK-007-art-banten.md`): art Banten (badak, banteng, Si Kapuk & Si Kumbang, Topeng Senyap, latar, ikon, peta, komik bisu).
+2. **TASK-008** (`tasks/TASK-008-run-banten-kotak-bumbu.md`): logika run 6 stage, 12 efek, hadiah, item, tas pusaka, simpan progres, tingkat serangan. Boleh paralel dengan TASK-007 memakai placeholder.
+3. **TASK-009** (`tasks/TASK-009-layar-banten.md`): komik bisu, peta Banten, Tas Pusaka, Kartu Provinsi + Album.
+
+Sebelumnya:
 Pilot Bab 1 Tanah Jawa (TASK-003 s.d. TASK-006) sudah selesai! Menunggu arahan / review Terra & Claude untuk tahap berikutnya (mis. filter daftar kata, audio kertas, build APK uji coba, atau fitur roguelike lanjutan).
 
 Selesai sebelumnya:
@@ -81,6 +97,8 @@ Selesai sebelumnya:
 `origin/main` = `ffc66b0` (3 Des). Di laptop, perubahan sesudahnya **belum di-commit**: `BattleGame.cs` versi uGUI, `Art/Tuyul/`, `TuyulBuilder.cs`, `TuyulRig.cs`, `Prefabs/Tuyul.prefab`. Branch `claude/project-thread-qbgp9u` berisi sumber tuyul yang sama. Minta Terra commit dulu sebelum pull/push pertama supaya tidak bentrok.
 
 ## Log kerja
+
+- 2026-12-13 — Claude: wawancara desain dengan Terra untuk game penuh se-Indonesia (7 region, 38 provinsi). Bagian "Desain yang sudah dikunci" 5, 6, 9 diperbarui, ditambah "Desain se-Indonesia". Pilot diganti jadi Banten. Ditambah `tasks/TASK-007..009` dan `tools/balance_banten.py`. Tidak ada perubahan kode Unity.
 Tambahkan entri paling baru di atas: tanggal, agen, apa yang diubah, file, apa yang belum selesai.
 
 - 2026-12-06 — Gemini (Antigravity): Menyelesaikan **TASK-006 (`tasks/TASK-006-peta-pilot-jawa.md`)**: layar peta pilot "Bab 1: Tanah Jawa" (bentuk pulau Jawa asli) dan alur run pilot roguelike lengkap. Belum commit/push sesuai instruksi Terra.
