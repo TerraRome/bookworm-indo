@@ -65,6 +65,7 @@ Terra memutuskan **semua** visual pakai gaya **papercraft**: karakter, musuh, ba
 - `Resources/kata.txt` — 78.058 kata (huruf a-z, 3-16 huruf), dari za/id-wordlist (Public Domain). Belum difilter kata kasar/nama diri.
 - `Scenes/Main.unity` — scene utama.
 - `ArtSource/papercraft/dunia/peta_jawa/` — peta Bab 1 dari garis pantai Jawa asli (Natural Earth, public domain): 3 lembar dasar 1440x1920, `peta_jawa_data.json` (node + posisi), mockup HP. Sumber `ArtSource/papercraft/source/java_map.js` + `j.html`.
+- `ArtSource/banten/` — art pilot Banten (TASK-007): karakter 5 pose + Topeng Senyap, 2 latar 5 lapis, ikon, peta + JSON node, komik bisu. Semua PNG dari `export_assets.mjs` (lihat README di folder itu).
 - `tools/balance_banten.py` — simulasi run Banten 6 stage + efek kotak bumbu (memakai `balance_sim.py`). Angka musuh Banten di TASK-008 berasal dari sini.
 - `tools/balance_sim.py` — simulasi balancing (Python + numpy, di luar Unity) yang meniru aturan `BattleLogic.cs` dengan kamus asli. Kalau angka di `BattleLogic.cs` berubah, ubah juga di sini.
 
@@ -100,6 +101,15 @@ Selesai sebelumnya:
 
 - 2026-12-13 — Claude: wawancara desain dengan Terra untuk game penuh se-Indonesia (7 region, 38 provinsi). Bagian "Desain yang sudah dikunci" 5, 6, 9 diperbarui, ditambah "Desain se-Indonesia". Pilot diganti jadi Banten. Ditambah `tasks/TASK-007..009` dan `tools/balance_banten.py`. Tidak ada perubahan kode Unity.
 Tambahkan entri paling baru di atas: tanggal, agen, apa yang diubah, file, apa yang belum selesai.
+
+- 2026-12-20 — Claude (orkestrator) + Gemini (coder via agy): **TASK-007** art pilot Banten di branch `gemini/task-007` (belum push/merge). Hanya `ArtSource/banten/`, tidak ada perubahan Unity.
+  - **Pipeline**: `node ArtSource/banten/export_assets.mjs karakter.html latar.html ikon.html peta.html komik.html` (Edge headless, seed tetap). `lib/paperkit-2d.js` disalin dari skill papercraft (MIT) supaya bisa diulang tanpa H:. Cara dan lisensi di `ArtSource/banten/README.md`.
+  - **Karakter** (`karakter_common.js`, `topeng_senyap.js`, `badak.js`, `banteng.js`, `macan.js`): `cutouts/{badak,banteng,macan}_{01_standby,02_serang,03_kena,04_jurus,05_bebas}.png` 1024 transparan, dasar kaki y=937 semua pose, frame 6.8/7.35/8.4 (1,3x/1,4x/1,6x tuyul). Pose 1-4 bertopeng, 03 = hanya topeng retak, 05 tanpa topeng + serpihan jatuh. `cutouts/topeng_senyap.png` + `topeng_robek_1..3.png`. Lembar `banten_sheet.png` (termasuk baris skala vs tuyul).
+  - **Latar** `latar/bg_ujungkulon_1..5_*.png`, `latar/bg_banten_lama_1..5_*.png` (1080x720, susunan sama dengan `bg_battle_layers`) + `*_full.png`, `latar_pratinjau.png`.
+  - **Ikon** `ikon/`: golok_ciomas, keris_aksara, jamu_sehat, daun_sirih, sambal_pedas (512); 8 berkah + `berkah_air_kelapa` (256, berkah ke-9 di TASK-008); ubin_retak, ubin_kabut (256 overlay); rumah_sulah_nyanda, tas_pusaka (1024); `ikon_pratinjau.png`.
+  - **Peta** `peta/peta_banten.png` (1080x1920, tanpa node/label) + `peta_banten_pratinjau.png`; `peta/peta_banten_data.json` (6 node `px`/`name`/`stage`/`geo`, ring batas) dibuat `tools/extract_banten.mjs` dari Natural Earth 10m admin-1 (public domain). Node Pandeglang digeser ke area kabupaten (barat daya kota) supaya tidak menempel Gunung Karang. Jalur 2-3 dan 3-4 lewat laut digambar sebagai jalur perahu.
+  - **Komik bisu** `komik/komik_banten_1..6.png` + `komik_akhir_banten.png` (1080x1350, tanpa kata; huruf tunggal acak saja) + `komik_pratinjau.png`.
+  - **Catatan untuk Terra**: duo macan bergaya anak macan chibi (lucu, loreng/roset jelas); kalau mau lebih gagah perlu satu putaran lagi. Huruf tunggal di balon komik memakai font, bukan kata. PNG ~69 MB total (blob git biasa, `.gitattributes` di folder).
 
 - 2026-12-20 — Claude (orkestrator) + Gemini (coder via agy): **TASK-008** run Banten di branch `gemini/task-008` (belum push/merge).
   - **Logika murni** `Scripts/BattleLogic.cs`: kotak bumbu 12 efek + KumpulTenaga (`Effect`), `EnemyAction {Attack, Debuff, Smash}`, ubin `Cracked`/`Fog`, `DamagePreview()` dengan alasan (retak/perisai/kebal), `PusakaId.GolokCiomas`, 9 `Berkah`, 3 `ItemId` (`UseItem` tanpa makan giliran, maks 1/giliran). Semua angka di tabel konstanta. Pilot Jawa lama tetap jalan (tidak ditampilkan).

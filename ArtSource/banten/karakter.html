@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Banten Papercraft — Karakter &amp; Topeng Senyap</title>
+  <style>
+    body { margin: 0; padding: 24px; background: #c8d4dc; font-family: "Segoe UI", system-ui, sans-serif; color: #2f221b; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    #status { margin: 0 0 18px; font-size: 14px; color: #4f4137; }
+  </style>
+</head>
+<body>
+  <h1>Banten Papercraft — Karakter &amp; Topeng Senyap</h1>
+  <p id="status">Merender aset papercraft Banten...</p>
+
+  <script type="module">
+    import { run, save, show, loadImage, exporting } from './lib/page.js';
+    import { renderPose, renderSheet } from './karakter_common.js';
+    import { renderTopeng, renderRobek } from './topeng_senyap.js';
+
+    const status = document.getElementById('status');
+    const params = new URLSearchParams(location.search);
+    const onlyId = params.get('only');
+
+    const CHAR_IDS = ['badak', 'banteng', 'macan'];
+
+    async function logMsg(msg) {
+      console.warn(msg);
+      if (exporting) {
+        await fetch('/log', { method: 'POST', body: msg }).catch(() => {});
+      }
+    }
+
+    run(async () => {
+      const targetIds = onlyId ? CHAR_IDS.filter((id) => id === onlyId) : CHAR_IDS;
+      if (onlyId && targetIds.length === 0) {
+        await logMsg(`Karakter tidak dikenal untuk ?only=${onlyId}`);
+      }
+
+      const loadedChars = [];
+      const renderedChars = [];
+
+      for (const id of targetIds) {
+        let mod;
+        try {
+          mod = await import(`./${id}.js`);
+        } catch (err) {
+          await logMsg(`Lewati modul karakter ./${id}.js (belum ada atau gagal dimuat): ${err.message}`);
+          continue;
+        }
+        const ch = mod.CHARACTER;
+        if (!ch || !Array.isArray(ch.poses)) {
+          await logMsg(`Lewati ./${id}.js: tidak mengekspor CHARACTER yang valid.`);
+          continue;
+        }
+
+        const posesOut = [];
+        for (let i = 0; i < ch.poses.length; i++) {
+          const pose = ch.poses[i];
+          const poseSeed = ch.seed + i * 19;
+          const canvas = renderPose(pose.draw, {
+            frame: ch.frame,
+            w: ch.w,
+            h: ch.h,
+            seed: poseSeed,
+            holes: pose.holes ?? null,
+            extras: pose.extras ?? [],
+            name: `${ch.id}_${pose.id}`,
+          });
+          posesOut.push({ pose, canvas });
+          await save(`cutouts/${ch.id}_${pose.id}.png`, canvas);
+          if (!exporting) show(canvas, `${ch.id}_${pose.id}`);
+        }
+
+        loadedChars.push(ch);
+        renderedChars.push(posesOut);
+      }
+
+      if (!onlyId) {
+        // Render & simpan Topeng Senyap + 3 potongan robekan
+        const topengCanvas = renderTopeng();
+        await save('cutouts/topeng_senyap.png', topengCanvas);
+        if (!exporting) show(topengCanvas, 'topeng_senyap');
+
+        const extraItems = [
+          { canvas: topengCanvas, title: 'Topeng Senyap', sub: 'cutouts/topeng_senyap.png' },
+        ];
+
+        for (let i = 1; i <= 3; i++) {
+          const robekCanvas = renderRobek(i);
+          await save(`cutouts/topeng_robek_${i}.png`, robekCanvas);
+          if (!exporting) show(robekCanvas, `topeng_robek_${i}`);
+          extraItems.push({
+            canvas: robekCanvas,
+            title: `Robekan ${i}`,
+            sub: `cutouts/topeng_robek_${i}.png`,
+          });
+        }
+
+        // Muat tuyul resmi untuk baris perbandingan skala keluarga
+        let tuyulCanvas = null;
+        try {
+          tuyulCanvas = await loadImage('/artsource/tuyul_papercraft/cutouts/tuyul_01_standby.png');
+        } catch (err) {
+          await logMsg(`Gagal memuat tuyul resmi untuk baris keluarga: ${err.message}`);
+        }
+
+        const sheet = renderSheet(loadedChars, renderedChars, {
+          items: extraItems,
+          tuyul: tuyulCanvas,
+        });
+        await save('banten_sheet.png', sheet);
+        if (!exporting) show(sheet, 'banten_sheet.png');
+      }
+
+      status.textContent = exporting
+        ? 'EXPORT_COMPLETE'
+        : `Selesai merender ${loadedChars.length} karakter${onlyId ? ` (only=${onlyId})` : ' + Topeng Senyap + sheet'}.`;
+    });
+  </script>
+</body>
+</html>

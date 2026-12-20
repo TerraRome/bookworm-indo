@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Ikon Banten — Papercraft Export</title>
+</head>
+<body>
+<script type="module">
+  import { run, save, show, exporting } from './lib/page.js';
+  import { ICON_LIST, renderIconPreviewSheet } from './ikon.js';
+
+  run(async () => {
+    const rendered = [];
+    for (const item of ICON_LIST) {
+      const c = item.render();
+      rendered.push({ item, canvas: c });
+      await save(`ikon/${item.file}`, c);
+      if (!exporting) show(c, `${item.file} (${item.size}x${item.size})`);
+    }
+
+    const sheet = renderIconPreviewSheet(rendered);
+    await save('ikon/ikon_pratinjau.png', sheet);
+    if (!exporting) show(sheet, 'ikon_pratinjau.png');
+  });
+</script>
+</body>
+</html>

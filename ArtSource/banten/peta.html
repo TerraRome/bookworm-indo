@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Peta Banten — Papercraft Export</title>
+</head>
+<body>
+<script type="module">
+  import { run, save, show, loadImage, exporting } from './lib/page.js';
+  import { renderBantenMap, renderPreview } from './peta.js';
+
+  async function logMsg(msg) {
+    console.warn(msg);
+    if (exporting) {
+      await fetch('/log', { method: 'POST', body: msg }).catch(() => {});
+    }
+  }
+
+  run(async () => {
+    const res = await fetch('peta/peta_banten_data.json');
+    if (!res.ok) throw new Error('Failed to fetch peta_banten_data.json: ' + res.status);
+    const data = await res.json();
+
+    let rumahImg = null;
+    try {
+      rumahImg = await loadImage('/artsource/banten/ikon/rumah_sulah_nyanda.png');
+    } catch {
+      await logMsg('WARN: /artsource/banten/ikon/rumah_sulah_nyanda.png belum ada; memakai placeholder rumah panggung sederhana.');
+    }
+
+    const mapCanvas = renderBantenMap(data, { rumahImg });
+    const previewCanvas = renderPreview(mapCanvas, data);
+
+    await save('peta/peta_banten.png', mapCanvas);
+    await save('peta/peta_banten_pratinjau.png', previewCanvas);
+
+    if (!exporting) {
+      show(mapCanvas, 'peta_banten.png');
+      show(previewCanvas, 'peta_banten_pratinjau.png');
+    }
+  });
+</script>
+</body>
+</html>

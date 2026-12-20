@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Latar Battle Banten — Papercraft Export</title>
+</head>
+<body>
+<script type="module">
+  import { run, save, show, loadImage, exporting } from './lib/page.js';
+  import { ujungKulonBackdrop, bantenLamaBackdrop, renderPreview } from './latar.js';
+
+  run(async () => {
+    const uk = ujungKulonBackdrop();
+    const bl = bantenLamaBackdrop();
+
+    for (const key of ['1_langit', '2_gunung', '3_bukit', '4_tanah', '5_depan']) {
+      await save(`latar/bg_ujungkulon_${key}.png`, uk.layers[key]);
+      await save(`latar/bg_banten_lama_${key}.png`, bl.layers[key]);
+      if (!exporting) {
+        show(uk.layers[key], `bg_ujungkulon_${key}.png`);
+        show(bl.layers[key], `bg_banten_lama_${key}.png`);
+      }
+    }
+
+    await save('latar/bg_ujungkulon_full.png', uk.full);
+    await save('latar/bg_banten_lama_full.png', bl.full);
+
+    let heroImg = null;
+    try {
+      heroImg = await loadImage('/artsource/hero_papercraft/cutouts/hero_01_standby.png');
+    } catch {}
+
+    let enemyImg = null;
+    try {
+      enemyImg = await loadImage('/artsource/banten/cutouts/badak_01_standby.png');
+    } catch {
+      try {
+        enemyImg = await loadImage('/artsource/genderuwo_papercraft/cutouts/genderuwo_01_standby.png');
+      } catch {}
+    }
+
+    const preview = renderPreview(uk.full, bl.full, { heroImg, enemyImg });
+    await save('latar/latar_pratinjau.png', preview);
+
+    if (!exporting) {
+      show(uk.full, 'bg_ujungkulon_full.png');
+      show(bl.full, 'bg_banten_lama_full.png');
+      show(preview, 'latar_pratinjau.png');
+    }
+  });
+</script>
+</body>
+</html>

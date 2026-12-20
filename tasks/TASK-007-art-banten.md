@@ -2,7 +2,7 @@
 
 - **Untuk:** Gemini (Antigravity)
 - **Dari:** Claude, atas permintaan Terra, 2026-12-13
-- **Status:** belum dikerjakan. Bisa dikerjakan paralel dengan TASK-008 (kode memakai placeholder dulu). TASK-009 butuh hasil task ini.
+- **Status:** selesai 2026-12-20 di branch `gemini/task-007` (belum merge), hasil di `ArtSource/banten/`. TASK-009 butuh hasil task ini.
 - **Baca dulu:** `AGENTS.md` (bagian Gaya art + "Desain se-Indonesia"), dokumen desain https://claude.ai/artifact/1RYGLc3W2NFEJZcRRGSTot
 
 ## Keputusan Terra (2026-12-13)
@@ -54,8 +54,8 @@ Simpan juga **versi panel 6 berdialog** `komik_akhir_banten.png` dengan 1 balon 
 Gratis, `paperkit-2d.js`, palet `AGENTS.md`. Semua PNG lewat skrip ekspor yang bisa diulang (seperti `export_assets.mjs`). Jangan ubah tuyul resmi.
 
 ## Selesai bila
-- [ ] 3 karakter x 5 pose + topeng terpisah + 3 robekan, ukuran dan garis dasar konsisten, lembar pratinjau `ArtSource/banten/banten_sheet.png`.
-- [ ] 2 latar 5 lapis, ikon pusaka/item/berkah/ubin, rumah Sulah Nyanda, tas pusaka.
-- [ ] Peta Banten + JSON 6 node.
-- [ ] 4-6 panel komik bisu + panel akhir.
-- [ ] Entri Log kerja di `AGENTS.md`. Commit/push hanya kalau Terra meminta (branch `gemini/task-007`).
+- [x] 3 karakter x 5 pose + topeng terpisah + 3 robekan, ukuran dan garis dasar konsisten, lembar pratinjau `ArtSource/banten/banten_sheet.png`.
+- [x] 2 latar 5 lapis, ikon pusaka/item/berkah/ubin, rumah Sulah Nyanda, tas pusaka.
+- [x] Peta Banten + JSON 6 node.
+- [x] 4-6 panel komik bisu + panel akhir.
+- [x] Entri Log kerja di `AGENTS.md`. Commit/push hanya kalau Terra meminta (branch `gemini/task-007`).
