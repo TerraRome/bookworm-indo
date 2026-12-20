@@ -101,6 +101,14 @@ Selesai sebelumnya:
 - 2026-12-13 — Claude: wawancara desain dengan Terra untuk game penuh se-Indonesia (7 region, 38 provinsi). Bagian "Desain yang sudah dikunci" 5, 6, 9 diperbarui, ditambah "Desain se-Indonesia". Pilot diganti jadi Banten. Ditambah `tasks/TASK-007..009` dan `tools/balance_banten.py`. Tidak ada perubahan kode Unity.
 Tambahkan entri paling baru di atas: tanggal, agen, apa yang diubah, file, apa yang belum selesai.
 
+- 2026-12-20 — Claude (orkestrator) + Gemini (coder via agy): **TASK-008** run Banten di branch `gemini/task-008` (belum push/merge).
+  - **Logika murni** `Scripts/BattleLogic.cs`: kotak bumbu 12 efek + KumpulTenaga (`Effect`), `EnemyAction {Attack, Debuff, Smash}`, ubin `Cracked`/`Fog`, `DamagePreview()` dengan alasan (retak/perisai/kebal), `PusakaId.GolokCiomas`, 9 `Berkah`, 3 `ItemId` (`UseItem` tanpa makan giliran, maks 1/giliran). Semua angka di tabel konstanta. Pilot Jawa lama tetap jalan (tidak ditampilkan).
+  - **Baru**: `Scripts/RunLogic.cs` (ProvinsiData/MusuhData, SaveData + sabuk maks 3, `RollRewards`, `BantenRun`), `Scripts/SaveStore.cs` (PlayerPrefs `rapal_save_v1` + JsonUtility), `Resources/provinsi/banten.json`.
+  - **UI** `Scripts/BattleGame.cs`: tombol MAIN memulai run Banten 6 stage; layar hadiah 3 pilihan + buang item saat sabuk penuh; sabuk 3 slot di battle; overlay retak/kabut; telegraph nama lore + chip buff; 4 tingkat serangan (Sentil/Tebas/Hantam/RAPAL!) + kilat ungu huruf langka; Topeng Senyap placeholder robek + hewan lari bebas; layar BANTEN BEBAS + Golok. `Scripts/PaperPuppet.cs`: `RunOff`, `SetBaseTint`, opsi `Hit`.
+  - **Keputusan Terra**: item sabuk habis saat dipakai, tetap tersimpan antar run (`SaveData.ItemsConsumedOnUse`). Loadout otomatis membawa semua pusaka (maks 3); layar pilih loadout di TASK-009.
+  - **Verifikasi**: compile bersih (hanya warning lama `LetterGrid.cs:20`), SelfCheck lulus ("... Banten (12 efek + run + simpan) lulus."). Uji Play: bebaskan musuh -> layar hadiah -> item tersimpan di save; menang stage 6 -> save berisi GolokCiomas dan banten di provinsiBebas/kartu. Screenshot `Captures/banten_battle.png`, `banten_hadiah.png`, `banten_bebas.png`.
+  - **Belum**: musuh masih placeholder (badak/elite = Genderuwo, banteng = Tuyul, Kapuk & Kumbang = Buto, topeng prosedural) sampai art TASK-007. Heal antar stage Banten (10) belum disetel ulang di `tools/balance_banten.py` (tugas Claude). Mode debug masih menulis rekor damage lama ke PlayerPrefs.
+
 - 2026-12-06 — Gemini (Antigravity): Menyelesaikan **TASK-006 (`tasks/TASK-006-peta-pilot-jawa.md`)**: layar peta pilot "Bab 1: Tanah Jawa" (bentuk pulau Jawa asli) dan alur run pilot roguelike lengkap. Belum commit/push sesuai instruksi Terra.
   - **Aset diimpor**:
     - `Assets/_Game/Art/Paper/Peta/peta_jawa_dasar_1..3.png` (3 lembar terpisah 1440x1920, Sprite Single, Max Size `2048`, Android `ASTC_6x6`, tanpa mipmap, blob git biasa mengikuti `Art/Paper/.gitattributes`).

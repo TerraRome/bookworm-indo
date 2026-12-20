@@ -1,0 +1,14 @@
+{
+  "id": "banten",
+  "nama": "Banten",
+  "region": "Jawa",
+  "ibukota": "Serang",
+  "pusaka": "GolokCiomas",
+  "stages": ["badak", "banteng", "badak", "banteng", "badak_elite", "kapuk_kumbang"],
+  "musuh": [
+    {"id":"badak","nama":"Badak Jawa","hp":50,"atk":7,"debuff":"Retak","namaDebuff":"Seruduk Cula","every":3,"buff":["Perisai"],"namaBuff":["Kulit Baja"]},
+    {"id":"banteng","nama":"Banteng","hp":45,"atk":8,"debuff":"KunciUbin","namaDebuff":"Hentakan Kuku","every":3,"buff":["PanggilTeman"],"namaBuff":["Kawanan"]},
+    {"id":"badak_elite","nama":"Badak Jawa Bertopeng Tebal","hp":75,"atk":8,"debuff":"Retak","namaDebuff":"Seruduk Cula","every":2,"buff":["Perisai","Amuk"],"namaBuff":["Kulit Baja","Amuk"],"elite":true},
+    {"id":"kapuk_kumbang","nama":"Si Kapuk & Si Kumbang","hp":110,"atk":9,"debuff":"Bisu|Kabut","namaDebuff":"Auman Senyap|Bayang Hitam","every":2,"buff":["Amuk"],"namaBuff":["Amuk"],"penjaga":true}
+  ]
+}
