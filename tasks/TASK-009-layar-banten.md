@@ -27,7 +27,7 @@ Kalah -> layar kalah -> "Coba lagi" = Tas Pusaka -> stage 1.
 - Juga tampilkan sabuk item (bisa buang item dari sini).
 
 ## 4. Kartu Provinsi dan Album Nusantara
-- Kartu kertas Banten: gambar utama `rumah_sulah_nyanda.png`, ibu kota **Serang**, peta kecil Banten, 2 hewan + status konservasi (**Badak jawa: Kritis/terancam punah**, **Banteng: terancam punah**), legenda **Si Kapuk & Si Kumbang** (1-2 kalimat: "Dua macan penjaga dari kisah Kesultanan Banten, putih dan hitam."), pusaka **Golok Ciomas** ("Golok khas Ciomas, Banten"), kata daerah **"orok" = teman (bahasa Sunda Banten)**.
+- Kartu kertas Banten: gambar utama `rumah_sulah_nyanda.png`, ibu kota **Serang**, peta kecil Banten, 2 hewan + status konservasi (**Badak jawa: Kritis/terancam punah**, **Banteng: terancam punah**), legenda **Si Kapuk & Si Kumbang** (1-2 kalimat: "Dua macan penjaga dari kisah Kesultanan Banten, putih dan hitam."), pusaka **Golok Ciomas** ("Golok khas Ciomas, Banten"), kata daerah **"batur" = teman (bahasa Sunda Banten)**.
 - Album: 7 halaman region (Jawa, Sumatra, Kalimantan, Sulawesi, Bali & Nusa Tenggara, Maluku, Papua), tiap halaman berisi slot kartu sebanyak jumlah provinsinya (6, 10, 5, 6, 3, 2, 6 = 38). Slot kosong = siluet. Tombol "Album" di Judul dan Peta.
 - Data kartu dari `Resources/provinsi/banten.json` (tambah field `kartu`), bukan hardcode.
 

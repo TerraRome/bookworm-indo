@@ -679,7 +679,7 @@ public partial class BattleGame : MonoBehaviour
             Debug.Assert(Nusantara.StageState(6, 0, true, false) == NodeState.Done && Nusantara.StageState(1, 0, true, true) == NodeState.Active, "Node setelah Banten bebas salah");
 
             var k = banten != null ? banten.kartu : null;
-            Debug.Assert(k != null && banten.ibukota == "Serang" && k.hewan != null && k.hewan.Length == 2 && k.kataDaerah == "orok" && k.pusakaNama == "Golok Ciomas" && !string.IsNullOrEmpty(k.legenda), "banten.json field kartu tidak lengkap");
+            Debug.Assert(k != null && banten.ibukota == "Serang" && k.hewan != null && k.hewan.Length == 2 && k.kataDaerah == "batur" && k.pusakaNama == "Golok Ciomas" && !string.IsNullOrEmpty(k.legenda), "banten.json field kartu tidak lengkap");
             Debug.Assert(Resources.Load<TextAsset>("Banten/peta_banten_data") != null && Resources.Load<Sprite>("Banten/peta_banten") != null && Resources.Load<Sprite>("Banten/komik_banten_1") != null, "Art Banten belum diimpor (menu Impor Art Banten)");
             var pd = JsonUtility.FromJson<BantenMapData>(Resources.Load<TextAsset>("Banten/peta_banten_data").text);
             Debug.Assert(pd.nodes != null && pd.nodes.Length == 6 && pd.nodes[5].stage == 6 && pd.canvas[0] == 1080f, "peta_banten_data.json harus 6 node");
