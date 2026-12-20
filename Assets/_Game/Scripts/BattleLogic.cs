@@ -268,19 +268,6 @@ public class Battle
         };
     }
 
-    public static bool IsDebuff(Effect e) => e switch
-    {
-        Effect.CuriHuruf => true,
-        Effect.KunciUbin => true,
-        Effect.Racun => true,
-        Effect.Bisu => true,
-        Effect.Kabut => true,
-        Effect.Retak => true,
-        Effect.AcakPaksa => true,
-        Effect.KumpulTenaga => true,
-        _ => false
-    };
-
     public static int LetterValue(char c) => Values[c - 'a'];
 
     public static float LengthBonus(int len) =>
@@ -385,7 +372,8 @@ public class Battle
             return;
         }
 
-        if (!Berkahs.Contains(b)) Berkahs.Add(b);
+        bool added = !Berkahs.Contains(b);
+        if (added) Berkahs.Add(b);
 
         if (b == Berkah.HurufEmas)
         {
@@ -394,6 +382,10 @@ public class Battle
                 if (Values[i] >= HurufEmasMinValue) rare.Add(Letters[i]);
             var rr = r ?? rng;
             GoldLetter = rare[rr.Next(rare.Count)];
+        }
+        else if (b == Berkah.ApiPembuka && added)
+        {
+            PlaceOpeningFire();
         }
         else if (b == Berkah.NapasPanjang)
         {
@@ -408,6 +400,15 @@ public class Battle
         {
             TamengReady = true;
         }
+    }
+
+    void PlaceOpeningFire()
+    {
+        var normals = new List<int>();
+        for (int i = 0; i < Size; i++)
+            if (CanPick(i) && Board[i].Kind == TileKind.Normal) normals.Add(i);
+        if (normals.Count > 0)
+            Board[normals[rng.Next(normals.Count)]].Kind = TileKind.Fire;
     }
 
     void BeginBattle()
@@ -425,14 +426,7 @@ public class Battle
             (HasPusaka(PusakaId.GasingTurbo) ? GasingFreeShufflesPerBattle : 0) +
             (HasBerkah(Berkah.KocokGratis) ? KocokGratisBonus : 0);
 
-        if (HasBerkah(Berkah.ApiPembuka))
-        {
-            var normals = new List<int>();
-            for (int i = 0; i < Size; i++)
-                if (CanPick(i) && Board[i].Kind == TileKind.Normal) normals.Add(i);
-            if (normals.Count > 0)
-                Board[normals[rng.Next(normals.Count)]].Kind = TileKind.Fire;
-        }
+        if (HasBerkah(Berkah.ApiPembuka)) PlaceOpeningFire();
     }
 
     // Called when starting the next pilot battle from the map screen (keeps HP, pusaka, berkah, and run stats).
@@ -681,7 +675,7 @@ public class Battle
         LastShuffleWasFree = free;
         if (!free) Turns++;
         RefillEmpty();
-        for (int i = 0; i < Size; i++) if (!Board[i].Locked) Refill(i);
+        for (int i = 0; i < Size; i++) if (!KeepsOnShuffle(i)) Refill(i);
         EnsureVowels();
         if (free)
         {
@@ -723,8 +717,19 @@ public class Battle
                 break;
             }
             case EnemyAction.Smash:
-                Hit(e.Attack * SmashMultiplier, $"{e.Name} pakai Full Smash");
+            {
+                if (TamengReady)
+                {
+                    TamengReady = false;
+                    LastTamengBlocked = true;
+                    Log += $" Tameng Daun menahan serangan {e.Name}!";
+                }
+                else
+                {
+                    Hit(e.Attack * SmashMultiplier, $"{e.Name} pakai Full Smash");
+                }
                 break;
+            }
             case EnemyAction.Debuff:
             {
                 Effect eff = e.NextEffect;
@@ -851,7 +856,7 @@ public class Battle
             case Effect.AcakPaksa:
             {
                 for (int i = 0; i < Size; i++)
-                    if (!Board[i].Locked) Refill(i);
+                    if (!KeepsOnShuffle(i)) Refill(i);
                 EnsureVowels();
                 Log += $" {e.Name} pakai {debName}! Papan diacak paksa.";
                 break;
@@ -898,6 +903,9 @@ public class Battle
         for (int i = 0; i < Size; i++) if (CanPick(i)) list.Add(i);
         return list;
     }
+
+    // Locked, cracked and fogged tiles survive any shuffle; only Daun Sirih clears them (Terra, 2026-12-20).
+    bool KeepsOnShuffle(int i) => Board[i].Locked || Board[i].Cracked || Board[i].Fog > 0;
 
     void RefillEmpty()
     {

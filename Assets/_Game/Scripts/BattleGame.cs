@@ -373,9 +373,14 @@ public class BattleGame : MonoBehaviour
 
         // Cek tidak ada pusaka ganda dan maksimal 3
         var bp = new Battle(dictionary, 6);
-        Debug.Assert(bp.AddPusaka(PusakaId.KerisAksara) && !bp.AddPusaka(PusakaId.KerisAksara) && bp.Pusaka.Count == 1, "Pusaka ganda lolos");
-        Debug.Assert(bp.AddPusaka(PusakaId.LontarAntiLowbat) && bp.AddPusaka(PusakaId.GasingTurbo) && bp.Pusaka.Count == 3, "Tambah 3 pusaka gagal");
-        Debug.Assert(!bp.AddPusaka(PusakaId.KerisAksara) && bp.Pusaka.Count == Battle.MaxPusaka, "Batas maksimal 3 pusaka salah");
+        bool addKeris1 = bp.AddPusaka(PusakaId.KerisAksara);
+        bool addKeris2 = bp.AddPusaka(PusakaId.KerisAksara);
+        Debug.Assert(addKeris1 && !addKeris2 && bp.Pusaka.Count == 1, "Pusaka ganda lolos");
+        bool addLontar = bp.AddPusaka(PusakaId.LontarAntiLowbat);
+        bool addGasing = bp.AddPusaka(PusakaId.GasingTurbo);
+        Debug.Assert(addLontar && addGasing && bp.Pusaka.Count == 3, "Tambah 3 pusaka gagal");
+        bool addExtra = bp.AddPusaka(PusakaId.KerisAksara);
+        Debug.Assert(!addExtra && bp.Pusaka.Count == Battle.MaxPusaka, "Batas maksimal 3 pusaka salah");
 
         // Cek data peta Jawa asli (TASK-006)
         var mapData = MapScreen.LoadMapDataFromResources();
@@ -482,8 +487,13 @@ public class BattleGame : MonoBehaviour
             bt3.Board[0].Locked = true;
             char lockedChar = bt3.Board[0].Letter;
             bt3.Board[1].Cracked = true;
-            bt3.Shuffle();
-            Debug.Assert(bt3.LastEnemyEffect == Effect.AcakPaksa && bt3.Board[0].Locked && bt3.Board[0].Letter == lockedChar && !bt3.Board[1].Cracked, "AcakPaksa salah");
+            bt3.Board[1].Letter = 'a'; // vokal: EnsureVowels tidak akan mengubahnya
+            char crackedChar = bt3.Board[1].Letter;
+            bt3.Board[2].Fog = 2;
+            char foggedChar = bt3.Board[2].Letter;
+            bt3.Shuffle(); // kocok pemain + AcakPaksa musuh: kunci, retak, kabut tetap
+            Debug.Assert(bt3.LastEnemyEffect == Effect.AcakPaksa && bt3.Board[0].Locked && bt3.Board[0].Letter == lockedChar, "AcakPaksa salah");
+            Debug.Assert(bt3.Board[1].Cracked && bt3.Board[1].Letter == crackedChar && bt3.Board[2].Fog == 1 && bt3.Board[2].Letter == foggedChar, "Kocok/AcakPaksa harus mempertahankan ubin retak dan kabut");
         }
 
         // 4) Racun (3 dmg x 3 giliran) & Regenerasi (+3 HP)
@@ -562,13 +572,40 @@ public class BattleGame : MonoBehaviour
             int anyFog = 0;
             for (int i = 0; i < Battle.Size; i++) if (bt.Board[i].Fog > 0) anyFog++;
             Debug.Assert(anyFog == 0, "MataElang harus kebal Kabut");
+
+            // TamengDaun juga menahan Full Smash Buto
+            var btSmash = new Battle(dictionary, 21);
+            btSmash.EnemyIndex = 2;
+            btSmash.Current.Next = EnemyAction.Smash;
+            btSmash.AddBerkah(Berkah.TamengDaun, new System.Random(5));
+            int hpBeforeSmash = btSmash.PlayerHp;
+            btSmash.Shuffle();
+            Debug.Assert(btSmash.PlayerHp == hpBeforeSmash && btSmash.LastTamengBlocked, "TamengDaun harus menahan Full Smash");
+
+            // ApiPembuka langsung aktif di pertarungan tepat sesudah dipilih setelah Submit membebaskan musuh
+            var runApi = new BantenRun(banten, new SaveData(), dictionary, 22);
+            SetMakan(runApi.Battle);
+            runApi.Battle.Current.Shield = 0;
+            runApi.Battle.Current.Hp = 5;
+            bool beatStage1 = runApi.Battle.Submit(pick5);
+            Debug.Assert(beatStage1 && runApi.Battle.EnemyIndex == 1, "Stage 1 Banten harus bebas");
+            int fireBefore = 0;
+            for (int i = 0; i < Battle.Size; i++) if (runApi.Battle.Board[i].Kind == TileKind.Fire) fireBefore++;
+            runApi.Battle.AddBerkah(Berkah.ApiPembuka, new System.Random(6));
+            int fireAfter = 0;
+            for (int i = 0; i < Battle.Size; i++) if (runApi.Battle.Board[i].Kind == TileKind.Fire) fireAfter++;
+            Debug.Assert(fireAfter == fireBefore + 1 && fireAfter >= 1, "ApiPembuka harus langsung menambah 1 ubin Fire");
         }
 
         // 7) Item: tanpa makan giliran, maks 1/giliran, DaunSirih membersihkan; Sabuk maks 3; SaveData JSON roundtrip; OnWin -> GolokCiomas
         {
             var save = new SaveData();
-            Debug.Assert(save.TryAddItem(ItemId.JamuSehat) && save.TryAddItem(ItemId.DaunSirih) && save.TryAddItem(ItemId.SambalPedas), "Tambah 3 item sabuk gagal");
-            Debug.Assert(!save.TryAddItem(ItemId.JamuSehat) && save.sabuk.Count == SaveData.MaxSabuk, "Sabuk tidak boleh > 3");
+            bool addItem1 = save.TryAddItem(ItemId.JamuSehat);
+            bool addItem2 = save.TryAddItem(ItemId.DaunSirih);
+            bool addItem3 = save.TryAddItem(ItemId.SambalPedas);
+            Debug.Assert(addItem1 && addItem2 && addItem3, "Tambah 3 item sabuk gagal");
+            bool addItem4 = save.TryAddItem(ItemId.JamuSehat);
+            Debug.Assert(!addItem4 && save.sabuk.Count == SaveData.MaxSabuk, "Sabuk tidak boleh > 3");
 
             var run = new BantenRun(banten, save, dictionary, 20);
             Debug.Assert(run.Battle.IntermissionHealAmount == Battle.BantenIntermissionHeal && run.Battle.HasPusaka(PusakaId.KerisAksara), "Init BantenRun salah");
@@ -582,16 +619,29 @@ public class BattleGame : MonoBehaviour
             bool usedSirih = run.UseItem(1); // DaunSirih di slot 1
             Debug.Assert(usedSirih && run.Battle.Turns == turnsBefore && !run.Battle.LastEnemyActed, "Item tidak boleh makan giliran");
             Debug.Assert(!run.Battle.Board[0].Locked && !run.Battle.Board[1].Cracked && run.Battle.Board[2].Fog == 0 && !run.Battle.Board[3].Empty && run.Battle.PoisonTurns == 0 && run.Battle.Current.SummonTurns == 0, "DaunSirih harus membersihkan semua debuff/ubin");
-            Debug.Assert(!run.UseItem(0), "Tidak boleh pakai >1 item dalam satu giliran");
+            bool usedSecond = run.UseItem(0);
+            Debug.Assert(!usedSecond, "Tidak boleh pakai >1 item dalam satu giliran");
 
             run.OnWin();
             Debug.Assert(save.pusaka.Contains("GolokCiomas") && save.provinsiBebas.Contains("banten") && save.kartu.Contains("banten"), "OnWin harus menambah GolokCiomas & banten");
 
-            // Roundtrip JSON SaveData tanpa menyentuh PlayerPrefs asli
-            string json = JsonUtility.ToJson(save);
-            var loaded = JsonUtility.FromJson<SaveData>(json);
-            loaded.EnsureInitialized();
-            Debug.Assert(loaded.v == save.v && loaded.pusaka.Count == save.pusaka.Count && loaded.pusaka.Contains("GolokCiomas") && loaded.sabuk.Count == save.sabuk.Count && loaded.provinsiBebas.Contains("banten") && loaded.kartu.Contains("banten"), "SaveData JSON roundtrip gagal");
+            // SaveStore.Parse: rusak, versi lebih baru, valid roundtrip, dan kosong (tanpa menyentuh PlayerPrefs asli)
+            var dCorrupt = SaveStore.Parse("{rusak", out bool bCorrupt);
+            Debug.Assert(bCorrupt && dCorrupt.v == SaveData.CurrentVersion && dCorrupt.pusaka.Contains("KerisAksara") && dCorrupt.pusaka.Count == 1, "SaveStore.Parse rusak salah");
+
+            var dNewer = SaveStore.Parse("{\"v\":99}", out bool bNewer);
+            Debug.Assert(bNewer && dNewer.v == SaveData.CurrentVersion && dNewer.pusaka.Contains("KerisAksara") && dNewer.pusaka.Count == 1, "SaveStore.Parse versi lebih baru salah");
+
+            var validSave = new SaveData();
+            validSave.pusaka.Add("GolokCiomas");
+            validSave.provinsiBebas.Add("banten");
+            bool addedValidItem = validSave.TryAddItem(ItemId.JamuSehat);
+            Debug.Assert(addedValidItem, "Setup validSave gagal");
+            var dValid = SaveStore.Parse(JsonUtility.ToJson(validSave), out bool bValid);
+            Debug.Assert(!bValid && dValid.v == validSave.v && dValid.pusaka.Count == validSave.pusaka.Count && dValid.pusaka.Contains("GolokCiomas") && dValid.sabuk.Count == 1 && dValid.sabuk[0] == ItemId.JamuSehat.ToString() && dValid.provinsiBebas.Contains("banten"), "SaveStore.Parse valid roundtrip gagal");
+
+            var dEmpty = SaveStore.Parse("", out bool bEmpty);
+            Debug.Assert(!bEmpty && dEmpty.v == SaveData.CurrentVersion && dEmpty.pusaka.Contains("KerisAksara"), "SaveStore.Parse kosong salah");
         }
 
         Debug.Log($"RAPAL! siap: {dictionary.Count} kata dimuat, cek aturan, balancing baru, 3 pusaka, peta Jawa, dan Banten (12 efek + run + simpan) lulus.");

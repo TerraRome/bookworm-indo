@@ -6,22 +6,46 @@ using UnityEngine;
 public static class SaveStore
 {
     public const string SaveKey = "rapal_save_v1";
+    public const string BackupKey = "rapal_save_v1_backup";
 
-    public static SaveData Load()
+    public static SaveData Parse(string raw, out bool keepRawAsBackup)
     {
-        string raw = PlayerPrefs.GetString(SaveKey, "");
+        keepRawAsBackup = false;
         if (string.IsNullOrEmpty(raw)) return new SaveData();
         try
         {
             var data = JsonUtility.FromJson<SaveData>(raw);
-            if (data == null) return new SaveData();
+            if (data == null || data.v > SaveData.CurrentVersion)
+            {
+                keepRawAsBackup = true;
+                return new SaveData();
+            }
+            if (data.v < SaveData.CurrentVersion)
+            {
+                // migrasi vN -> vN+1 di sini
+                data.v = SaveData.CurrentVersion;
+            }
             data.EnsureInitialized();
             return data;
         }
         catch (Exception)
         {
+            keepRawAsBackup = true;
             return new SaveData();
         }
+    }
+
+    public static SaveData Load()
+    {
+        string raw = PlayerPrefs.GetString(SaveKey, "");
+        var data = Parse(raw, out bool keepRawAsBackup);
+        if (keepRawAsBackup)
+        {
+            PlayerPrefs.SetString(BackupKey, raw);
+            PlayerPrefs.Save();
+            Debug.LogWarning("Save rusak atau versi lebih baru; cadangan disimpan ke " + BackupKey);
+        }
+        return data;
     }
 
     public static void Save(SaveData data)

@@ -34,10 +34,11 @@ public class MusuhData
 [Serializable]
 public class SaveData
 {
+    public const int CurrentVersion = 1;
     public const int MaxSabuk = 3;
-    public static bool ItemsConsumedOnUse = true;
+    public static readonly bool ItemsConsumedOnUse = true;
 
-    public int v = 1;
+    public int v = CurrentVersion;
     public List<string> pusaka = new List<string> { "KerisAksara" };
     public List<string> sabuk = new List<string>();
     public List<string> provinsiBebas = new List<string>();
